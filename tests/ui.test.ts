@@ -47,6 +47,11 @@ it.skipIf(process.env.BBS_UI !== "1").each([
       const errors: string[] = [];
       page.on("pageerror", (e) => errors.push(e.name));
       page.setDefaultTimeout(3000);
+      const boardActors: string[] = [];
+      await page.route("**/api/boards", async (route) => {
+        boardActors.push(route.request().headers()["x-bbs-actor"] ?? "");
+        await route.continue();
+      });
       const key = (k: string) => page.keyboard.press(k);
       const type = (value: string) => page.keyboard.type(value);
       const focused = () =>
@@ -98,6 +103,8 @@ it.skipIf(process.env.BBS_UI !== "1").each([
       await key("Control+a");
       await type("test-pass");
       await go("Enter", "Main menu");
+      expect(boardActors[0]).toBeTruthy();
+      expect(new Set(boardActors).size).toBe(1);
       expect(
         await page
           .locator("h1 span")
