@@ -1,3 +1,4 @@
+import { nightwireConfig } from "./config-fixture.js";
 import { randomUUID } from "node:crypto";
 import { Readable } from "node:stream";
 import { text } from "node:stream/consumers";
@@ -55,7 +56,7 @@ it.skipIf(BBS_TEST_AWS_WRITES !== "approved" || !bucket || !region)(
         (client) => new S3Store(client, bucket!, root + "/app"),
       );
       const config = new ConfigService(services[0]!);
-      await config.init();
+      await config.init(nightwireConfig());
       const settings = await config.read();
       const nick = "TestCaller";
       const created = await Promise.allSettled(

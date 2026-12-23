@@ -119,6 +119,16 @@ function formData(values: Record<string, string>) {
 }
 
 describe("web banner", () => {
+  it("encodes reserved characters defensively in a banner revision URL", () => {
+    // Deliberately invalid for the endpoint: this isolates URL construction only.
+    const html = renderToStaticMarkup(
+      createElement(Banner, { name: "BBS", revision: "nightwire/one?x=1" }),
+    );
+    expect(html).toContain(
+      '/api/branding/banner?revision=nightwire%2Fone%3Fx%3D1',
+    );
+  });
+
   it("uses decorative same-origin artwork and a wrapping name fallback", () => {
     const html = renderToStaticMarkup(
       createElement(Banner, { name: "Nightwire BBS", revision: "rev-1" }),

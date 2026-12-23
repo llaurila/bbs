@@ -1,3 +1,4 @@
+import { nightwireConfig } from "./config-fixture.js";
 import { randomUUID } from "node:crypto";
 import { Readable } from "node:stream";
 import { confirm, password } from "@inquirer/prompts";
@@ -22,7 +23,7 @@ afterEach(() => {
 async function setup() {
   const store = new MemoryStore();
   const config = new ConfigService(store);
-  await config.init();
+  await config.init(nightwireConfig());
   const settings = await config.read();
   const found = vi.fn();
   const output = vi.spyOn(console, "log").mockImplementation(() => {});

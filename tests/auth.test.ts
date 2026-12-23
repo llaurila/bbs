@@ -1,3 +1,4 @@
+import { nightwireConfig } from "./config-fixture.js";
 import { expect, it } from "vitest";
 import { AuthService } from "../src/core/auth.js";
 import { ConfigService } from "../src/core/config.js";
@@ -24,7 +25,7 @@ const hour = 3600000;
 async function setup() {
   const store = new ControlledStore();
   const config = new ConfigService(store);
-  await config.init();
+  await config.init(nightwireConfig());
   let time = start;
   const instance = () => new AuthService(store, () => time);
   return {

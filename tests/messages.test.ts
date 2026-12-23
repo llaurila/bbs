@@ -1,3 +1,4 @@
+import { nightwireConfig } from "./config-fixture.js";
 import { expect, it } from "vitest";
 import { AuthService } from "../src/core/auth.js";
 import { ConfigService } from "../src/core/config.js";
@@ -30,7 +31,7 @@ class Controlled extends MemoryStore {
 async function setup() {
   const store = new Controlled();
   const config = new ConfigService(store);
-  await config.init();
+  await config.init(nightwireConfig());
   const areas = (await config.read()).messageAreas;
   let now = Date.UTC(2026, 0, 1);
   const service = () => new MessageService(store, () => now);

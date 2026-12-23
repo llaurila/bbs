@@ -6,7 +6,14 @@ import {
   type ReactNode,
 } from "react";
 import { createRoot } from "react-dom/client";
-import type { Area, Board, Home, Message, Theme } from "../src/core/types.js";
+import type {
+  Area,
+  Board,
+  Home,
+  Message,
+  Theme,
+  ThemeColors,
+} from "../src/core/types.js";
 import { Banner } from "./banner.js";
 import { request, Failure, Key, useKeys } from "./terminal.js";
 import { areaPage } from "./area-pages.js";
@@ -26,31 +33,35 @@ import {
 } from "./page-context.js";
 import "./style.css";
 
-const paletteVariables = [
-  ["background", "--background"],
-  ["surface", "--surface"],
-  ["text", "--text"],
-  ["border", "--border"],
-  ["primary", "--primary"],
-  ["hotkey", "--hotkey"],
-  ["bar", "--bar"],
-  ["barText", "--bar-text"],
-  ["footerText", "--footer-text"],
-  ["bright", "--bright"],
-  ["success", "--success"],
-  ["greeting", "--greeting"],
-  ["action", "--action"],
-  ["highlight", "--highlight"],
-  ["muted", "--muted"],
-  ["input", "--input"],
-  ["separator", "--separator"],
-  ["error", "--error"],
-] as const;
+const paletteVariables = {
+  background: "--background",
+  surface: "--surface",
+  text: "--text",
+  border: "--border",
+  primary: "--primary",
+  hotkey: "--hotkey",
+  bar: "--bar",
+  barText: "--bar-text",
+  footerText: "--footer-text",
+  bright: "--bright",
+  success: "--success",
+  greeting: "--greeting",
+  action: "--action",
+  highlight: "--highlight",
+  muted: "--muted",
+  input: "--input",
+  separator: "--separator",
+  error: "--error",
+} satisfies Record<keyof ThemeColors, string>;
+
+const paletteEntries = Object.entries(paletteVariables) as Array<
+  [keyof ThemeColors, string]
+>;
 
 function themeColors(theme: Theme | null | undefined) {
   if (!theme || theme.version !== 1 || !theme.colors) return null;
   const values: Array<readonly [string, string]> = [];
-  for (const [field, variable] of paletteVariables) {
+  for (const [field, variable] of paletteEntries) {
     const value = theme.colors[field];
     if (!/^#[0-9a-f]{6}$/i.test(value)) return null;
     values.push([variable, value]);
@@ -60,7 +71,7 @@ function themeColors(theme: Theme | null | undefined) {
 
 function applyTheme(theme: Theme | null | undefined) {
   const root = document.documentElement;
-  for (const [, variable] of paletteVariables)
+  for (const [, variable] of paletteEntries)
     root.style.removeProperty(variable);
   for (const [variable, value] of themeColors(theme) ?? [])
     root.style.setProperty(variable, value);

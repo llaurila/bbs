@@ -1,3 +1,4 @@
+import { nightwireConfig } from "./config-fixture.js";
 import { expect, it } from "vitest";
 import { BrandingService } from "../src/core/branding.js";
 import { ConfigService } from "../src/core/config.js";
@@ -33,7 +34,7 @@ const bytes = (value: string) => new TextEncoder().encode(value);
 
 it("publishes only validated branding before sign-in and serves a fixed safe SVG URL", async () => {
   const store = new MemoryStore();
-  await new ConfigService(store).init();
+  await new ConfigService(store).init(nightwireConfig());
   const empty = await buildApp(store);
   try {
     const response = await empty.inject("/api/home");
@@ -53,7 +54,9 @@ it("publishes only validated branding before sign-in and serves a fixed safe SVG
     expect(payload.config.theme).toEqual(theme);
     expect(payload.config.bannerRevision).toMatch(/^[A-Za-z0-9_-]+$/);
     expect(JSON.stringify(payload)).not.toContain(svg);
-    expect(JSON.stringify(payload)).not.toMatch(/etag|bucket|config\/banner\.svg/i);
+    expect(JSON.stringify(payload)).not.toMatch(
+      /etag|bucket|config\/banner\.svg/i,
+    );
 
     const image = await app.inject(
       `/api/branding/banner?revision=${payload.config.bannerRevision}`,
@@ -62,9 +65,15 @@ it("publishes only validated branding before sign-in and serves a fixed safe SVG
     expect(image.headers["content-type"]).toMatch(/^image\/svg\+xml/);
     expect(image.headers["x-content-type-options"]).toBe("nosniff");
     expect(image.headers["content-security-policy"]).toContain("sandbox");
-    expect(image.headers["content-security-policy"]).toContain("default-src 'none'");
-    expect(image.headers["content-security-policy"]).toContain("img-src 'none'");
-    expect(image.headers["content-security-policy"]).toContain("connect-src 'none'");
+    expect(image.headers["content-security-policy"]).toContain(
+      "default-src 'none'",
+    );
+    expect(image.headers["content-security-policy"]).toContain(
+      "img-src 'none'",
+    );
+    expect(image.headers["content-security-policy"]).toContain(
+      "connect-src 'none'",
+    );
     expect(image.headers["cache-control"]).toContain("immutable");
     expect(image.body).toBe(svg);
 
@@ -104,7 +113,7 @@ it("publishes only validated branding before sign-in and serves a fixed safe SVG
 
 it("falls back independently when a stored theme or banner is directly corrupted", async () => {
   const store = new MemoryStore();
-  await new ConfigService(store).init();
+  await new ConfigService(store).init(nightwireConfig());
   const themeBytes = bytes(JSON.stringify(theme));
   const bannerBytes = bytes(svg);
   expect(

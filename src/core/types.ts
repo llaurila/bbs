@@ -23,26 +23,27 @@ export interface Config {
   messageAreas: Area[];
   fileAreas: Area[];
 }
-export interface ThemeColors {
-  background: string;
-  surface: string;
-  text: string;
-  border: string;
-  primary: string;
-  hotkey: string;
-  bar: string;
-  barText: string;
-  footerText: string;
-  bright: string;
-  success: string;
-  greeting: string;
-  action: string;
-  highlight: string;
-  muted: string;
-  input: string;
-  separator: string;
-  error: string;
-}
+export const THEME_COLOR_KEYS = [
+  "background",
+  "surface",
+  "text",
+  "border",
+  "primary",
+  "hotkey",
+  "bar",
+  "barText",
+  "footerText",
+  "bright",
+  "success",
+  "greeting",
+  "action",
+  "highlight",
+  "muted",
+  "input",
+  "separator",
+  "error",
+] as const;
+export type ThemeColors = Record<(typeof THEME_COLOR_KEYS)[number], string>;
 export interface Theme {
   version: 1;
   colors: ThemeColors;

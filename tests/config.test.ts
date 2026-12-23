@@ -1,5 +1,11 @@
+import {
+  nightwireConfig,
+  nightwireTemplate,
+  sortedNightwireTemplate,
+  withoutAreaIds,
+} from "./config-fixture.js";
 import { describe, it, expect, vi, afterEach } from "vitest";
-import { ConfigService } from "../src/core/config.js";
+import { ConfigService, configFromTemplate } from "../src/core/config.js";
 import { MemoryStore } from "../src/storage/memory.js";
 import { program } from "../src/cli/program.js";
 
@@ -19,24 +25,124 @@ describe("configuration", () => {
   it("initializes once under contention and never replaces custom settings", async () => {
     const { store, config } = fixture();
     await expect(config.read()).rejects.toMatchObject({ status: 503 });
-    await Promise.all([config.init(), new ConfigService(store).init()]);
-    const defaults = await config.read();
-    expect(defaults.name).toBe("Nightwire BBS");
-    expect(defaults.fileAreas.length).toBeGreaterThan(0);
-    expect(defaults.messageAreas.length).toBeGreaterThan(0);
+    const candidates = [nightwireConfig(), nightwireConfig()];
+    const created = await Promise.all([
+      config.init(candidates[0]!),
+      new ConfigService(store).init(candidates[1]!),
+    ]);
+    expect(created.filter(Boolean)).toHaveLength(1);
+    expect(await config.read()).toEqual(candidates[created.indexOf(true)]);
     const saved = await config.update((c) => ({ ...c, name: "Local BBS" }));
     const put = vi.spyOn(store, "put");
-    await config.init();
+    expect(await config.init(nightwireConfig())).toBe(false);
     expect(put).not.toHaveBeenCalled();
     expect(await config.read()).toEqual(saved);
+  });
+
+  it("generates fresh area IDs while preserving every packaged template value", () => {
+    const template = sortedNightwireTemplate();
+    const first = nightwireConfig();
+    const second = nightwireConfig();
+    const ids = [...first.messageAreas, ...first.fileAreas].map(
+      (area) => area.id,
+    );
+    const otherIds = [...second.messageAreas, ...second.fileAreas].map(
+      (area) => area.id,
+    );
+    expect(ids).toHaveLength(
+      template.messageAreas.length + template.fileAreas.length,
+    );
+    expect(new Set([...ids, ...otherIds]).size).toBe(
+      ids.length + otherIds.length,
+    );
+    for (const id of [...ids, ...otherIds])
+      expect(id).toMatch(
+        /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/,
+      );
+    expect(withoutAreaIds(first)).toEqual(template);
+  });
+
+  it("persists a supplied non-template configuration and ignores later candidates", async () => {
+    const { config, store } = fixture();
+    const initial = {
+      ...nightwireConfig(),
+      name: "Custom BBS",
+      description: "Custom settings",
+      timezone: "Europe/Helsinki",
+      registration: false,
+      maxMessageLength: 1234,
+      messageAreas: [
+        {
+          id: "custom-board",
+          name: "Local board",
+          description: "Posts",
+          order: 4,
+        },
+      ],
+      fileAreas: [
+        {
+          id: "custom-files",
+          name: "Local files",
+          description: "Uploads",
+          order: 2,
+        },
+      ],
+    };
+    expect(await config.init(initial)).toBe(true);
+    expect(await config.read()).toEqual(initial);
+    expect((await store.get("config/system.json"))?.value).toEqual(initial);
+    const put = vi.spyOn(store, "put");
+    expect(await new ConfigService(store).init(nightwireConfig())).toBe(false);
+    expect(put).not.toHaveBeenCalled();
+    expect(await config.read()).toEqual(initial);
+  });
+
+  it("rejects invalid initial configs without creating a system record", async () => {
+    const { config, store } = fixture();
+    const valid = nightwireConfig();
+    const duplicate = {
+      id: "duplicate",
+      name: "Duplicate",
+      description: "",
+      order: 0,
+    };
+    const put = vi.spyOn(store, "put");
+    for (const invalid of [
+      { ...valid, name: " " },
+      { ...valid, timezone: "Moon/Sea" },
+      { ...valid, maxMessageLength: 100001 },
+      { ...valid, messageAreas: [duplicate, duplicate] },
+    ]) {
+      await expect(config.init(invalid)).rejects.toMatchObject({ status: 400 });
+      expect(await store.get("config/system.json")).toBeUndefined();
+    }
+    expect(put).not.toHaveBeenCalled();
+    expect(await config.init(valid)).toBe(true);
+  });
+
+  it("rejects malformed or preassigned-ID templates", () => {
+    const template = nightwireTemplate();
+    expect(() => configFromTemplate({ ...template, version: 2 })).toThrow();
+    expect(() =>
+      configFromTemplate({
+        ...template,
+        messageAreas: [
+          { name: "Board", description: "", order: 0, id: "preassigned" },
+        ],
+      }),
+    ).toThrow();
   });
 
   it("does not bootstrap over unrelated objects, unsupported versions or malformed settings", async () => {
     const { store, config } = fixture();
     await store.put("users/record", {});
-    await expect(config.init()).rejects.toMatchObject({ status: 409 });
+    await expect(config.init(nightwireConfig())).rejects.toMatchObject({
+      status: 409,
+    });
     await store.put("config/system.json", { version: 2 });
-    await expect(config.init()).rejects.toMatchObject({ status: 503 });
+    await expect(config.init(nightwireConfig())).rejects.toMatchObject({
+      status: 503,
+    });
     await expect(config.read()).rejects.toMatchObject({ status: 503 });
     await expect(config.update((c) => c)).rejects.toMatchObject({
       status: 503,
@@ -48,7 +154,7 @@ describe("configuration", () => {
 
   it("reapplies pure edits after a lost CAS and immediately observes other writers", async () => {
     const { store, config } = fixture();
-    await config.init();
+    await config.init(nightwireConfig());
     const other = new ConfigService(store);
     const put = store.put.bind(store);
     vi.spyOn(store, "put").mockImplementationOnce(async (key, value, etag) => {
@@ -69,7 +175,7 @@ describe("configuration", () => {
 
   it("rejects invalid edits and area replacement without a write", async () => {
     const { store, config } = fixture();
-    await config.init();
+    await config.init(nightwireConfig());
     const put = vi.spyOn(store, "put");
     for (const patch of [
       { timezone: "Moon/Sea" },
@@ -131,7 +237,7 @@ describe("configuration", () => {
       const { run, config, store } = fixture();
       vi.spyOn(console, "log").mockImplementation(() => {});
       const cmd = `${kind}-areas`;
-      await config.init();
+      await config.init(nightwireConfig());
       await run(cmd, "add", "New", "--order", "0");
       const area = (await config.read())[`${kind}Areas`][0]!;
       expect(area.name).toBe("New");

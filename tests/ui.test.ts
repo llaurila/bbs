@@ -1,3 +1,4 @@
+import { nightwireConfig } from "./config-fixture.js";
 // pnpm build && BBS_UI=1 pnpm test tests/ui.test.ts (Playwright Chromium)
 import { expect, it } from "vitest";
 import { readFile } from "node:fs/promises";
@@ -25,7 +26,7 @@ it.skipIf(process.env.BBS_UI !== "1").each([
       await built("core/auth");
     const store = new MemoryStore();
     const config = new ConfigService(store);
-    await config.init();
+    await config.init(nightwireConfig());
     await new BrandingService(store).seed(
       await readFile(
         new URL("../templates/nightwire/theme.json", import.meta.url),

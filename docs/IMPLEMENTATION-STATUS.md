@@ -9,6 +9,11 @@ Node 24.24 / pnpm 10.34.10. Local validation uses isolated storage, not AWS.
 - D: independent delivery review complete. Local S3 smoke confirmed read state, session and binary after process replacement, CLI deletes and maintenance. Combined preflight (BBS_UI=1, Moto) 69 passed / 1 live AWS skipped. Podman built Dockerfile; non-root read-only web/auth checks and separate CLI containers using Moto passed.
 - E (installation branding): `pnpm preflight` passed (100 passed / 6 skipped); Chromium UI flows passed desktop/mobile for branding and existing keyboard sessions. Visual baseline and final captures are in `/tmp/opencode/branding-baseline/` and `/tmp/opencode/branding-final/`; renders closely match. Independent review findings for exact-byte import reconciliation and namespace-aware SVG validation were fixed and retested. Built CLI from an unrelated CWD and read-only packaged container init plus S3-backed home/banner delivery passed against loopback Moto. Host Node 26 emitted the expected engine warning; the packaged image built on Node 24. No live AWS used.
 
+## Configuration-defaults maintenance
+- Contract: the CLI loads the system template; `ConfigService.init` requires an explicit validated configuration and S3 remains authoritative after initialization.
+- Ownership: coordinator — contracts, docs and integration; sysop — core initialization and branding bounds; terminal UI — exhaustive palette mapping; QA — test callers and fixtures; independent review — branding duplication and release gate. Review identified shared limits and palette-field drift; boundary checks and CSS mapping remain separate.
+- Independent production and test reviews found no confirmed blockers. Node 24.24 / pnpm 10.34.10 preflight passed (105 tests passed, 6 opt-in skipped); separate desktop/mobile branding and keyboard browser tests passed (4). No AWS tests or deployment.
+
 ## Decisions and blockers
 - Source: SPECIFICATION.md. Conditional single-record publication, fresh config reads, same-origin API. Docker socket unavailable; rootless Podman used. Chromium only.
 - Handoff: review private-bucket policy, versioning and HTTPS ingress. Real AWS concurrency/IAM, remote CI and deployment not exercised. No AWS writes or commits authorized.

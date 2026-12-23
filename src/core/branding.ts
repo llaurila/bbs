@@ -1,18 +1,13 @@
 import { createHash } from "node:crypto";
 import { validateBannerBytes } from "./branding-svg.js";
 export { validateBannerBytes } from "./branding-svg.js";
+import { BANNER_LIMIT, THEME_LIMIT } from "./branding-limits.js";
 import { Fault, type Store } from "./store.js";
 import { ConfigService } from "./config.js";
-import type { Theme } from "./types.js";
+import { THEME_COLOR_KEYS, type Theme } from "./types.js";
 
 const THEME_KEY = "config/theme.json";
 const BANNER_KEY = "config/banner.svg";
-const THEME_LIMIT = 8 * 1024;
-const BANNER_LIMIT = 512 * 1024;
-const COLOR_KEYS =
-  "background surface text border primary hotkey bar barText footerText bright success greeting action highlight muted input separator error".split(
-    " ",
-  );
 const THEME_FIELDS = new Set(["version", "colors"]);
 function invalid(message: string): never {
   throw new Fault(400, message);
@@ -55,21 +50,21 @@ export function validateThemeBytes(bytes: Uint8Array): Theme {
     invalid("Theme must contain exactly version and colors");
   const colors = root.colors as Record<string, unknown>;
   if (
-    Object.keys(colors).length !== COLOR_KEYS.length ||
-    COLOR_KEYS.some(
+    Object.keys(colors).length !== THEME_COLOR_KEYS.length ||
+    THEME_COLOR_KEYS.some(
       (key) =>
         typeof colors[key] !== "string" ||
         !/^#[0-9a-fA-F]{6}$/.test(colors[key] as string),
     ) ||
     Object.keys(colors).some(
-      (key) => !(COLOR_KEYS as readonly string[]).includes(key),
+      (key) => !(THEME_COLOR_KEYS as readonly string[]).includes(key),
     )
   )
     invalid("Theme colors must be the complete six-digit palette");
   return {
     version: 1,
     colors: Object.fromEntries(
-      COLOR_KEYS.map((key) => [key, colors[key]]),
+      THEME_COLOR_KEYS.map((key) => [key, colors[key]]),
     ) as unknown as Theme["colors"],
   };
 }

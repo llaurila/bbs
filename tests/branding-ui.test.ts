@@ -80,11 +80,11 @@ it.skipIf(process.env.BBS_UI !== "1").each([
         homeRequests += 1;
         const updatedConfig =
           homeRequests <= 2
-            ? config("Nightwire BBS", "nightwire/one")
+            ? config("Nightwire BBS", "nightwire_one")
             : homeRequests === 3
-              ? config(longName, "nightwire/one")
+              ? config(longName, "nightwire_one")
               : homeRequests === 4
-                ? config(longName, "nightwire/one", changedTheme)
+                ? config(longName, "nightwire_one", changedTheme)
                 : config(longName, "opaque-two", changedTheme);
         await route.fulfill({
           contentType: "application/json",
@@ -112,7 +112,7 @@ it.skipIf(process.env.BBS_UI !== "1").each([
       );
       const image = page.locator(".banner img");
       expect(await image.getAttribute("src")).toBe(
-        "/api/branding/banner?revision=nightwire%2Fone",
+        "/api/branding/banner?revision=nightwire_one",
       );
       expect(await image.getAttribute("alt")).toBe("");
       expect(await page.locator(".banner").textContent()).toBe("");
@@ -153,9 +153,9 @@ it.skipIf(process.env.BBS_UI !== "1").each([
         ),
       ).toBe("#6dfaff");
       expect(await image.getAttribute("src")).toBe(
-        "/api/branding/banner?revision=nightwire%2Fone",
+        "/api/branding/banner?revision=nightwire_one",
       );
-      expect(bannerRevisions).toEqual(["nightwire/one"]);
+      expect(bannerRevisions).toEqual(["nightwire_one"]);
 
       await page.evaluate(() =>
         document.dispatchEvent(new Event("visibilitychange")),
@@ -168,9 +168,9 @@ it.skipIf(process.env.BBS_UI !== "1").each([
         ),
       ).toBe("#ffcc88");
       expect(await image.getAttribute("src")).toBe(
-        "/api/branding/banner?revision=nightwire%2Fone",
+        "/api/branding/banner?revision=nightwire_one",
       );
-      expect(bannerRevisions).toEqual(["nightwire/one"]);
+      expect(bannerRevisions).toEqual(["nightwire_one"]);
 
       await page.keyboard.press("r");
       const nickname = page.getByLabel("Nickname");
@@ -201,7 +201,7 @@ it.skipIf(process.env.BBS_UI !== "1").each([
       await page.getByRole("heading", { level: 2, name: longName }).waitFor();
       await expect.poll(() => failingBannerRequests).toBe(1);
       expect(await page.locator(".banner img").count()).toBe(0);
-      expect(bannerRevisions).toEqual(["nightwire/one", "opaque-two"]);
+      expect(bannerRevisions).toEqual(["nightwire_one", "opaque-two"]);
       expect(
         await page.evaluate(() => document.documentElement.scrollWidth),
       ).toBeLessThanOrEqual(width);
@@ -217,7 +217,7 @@ it.skipIf(process.env.BBS_UI !== "1").each([
       });
       expect(failingBannerRequests).toBe(1);
       expect(bannerRevisions).toEqual([
-        "nightwire/one",
+        "nightwire_one",
         "opaque-two",
         "opaque-two",
       ]);

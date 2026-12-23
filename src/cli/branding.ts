@@ -2,12 +2,11 @@ import { access, open } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import { Command } from "commander";
 import { BrandingService } from "../core/branding.js";
+import { BANNER_LIMIT, THEME_LIMIT } from "../core/branding-limits.js";
 import { ConfigService, configFromTemplate } from "../core/config.js";
 import { Fault, type Store } from "../core/store.js";
 
 const MAX_SYSTEM_TEMPLATE_BYTES = 64 * 1024;
-const MAX_THEME_BYTES = 8 * 1024;
-const MAX_BANNER_BYTES = 512 * 1024;
 
 async function readBoundedFile(path: string, maximum: number): Promise<Buffer> {
   const file = await open(path, "r");
@@ -110,11 +109,11 @@ export function registerBrandingCommands(root: Command, connect: () => Store) {
       const initial = configFromTemplate(systemTemplate);
       const themeBytes = await readBundledTemplate(
         "theme.json",
-        MAX_THEME_BYTES,
+        THEME_LIMIT,
       );
       const bannerBytes = await readBundledTemplate(
         "banner.svg",
-        MAX_BANNER_BYTES,
+        BANNER_LIMIT,
       );
       await branding.validateThemeBytes(themeBytes);
       await branding.validateBannerBytes(bannerBytes);
@@ -161,7 +160,7 @@ export function registerBrandingCommands(root: Command, connect: () => Store) {
         await new ConfigService(store).read();
         const bytes = await readBoundedFile(
           path,
-          asset === "theme" ? MAX_THEME_BYTES : MAX_BANNER_BYTES,
+          asset === "theme" ? THEME_LIMIT : BANNER_LIMIT,
         );
         await importBranding(new BrandingService(store), asset, bytes);
         console.log(`${asset} imported`);

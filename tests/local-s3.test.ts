@@ -1,3 +1,4 @@
+import { nightwireConfig } from "./config-fixture.js";
 import { randomUUID } from "node:crypto";
 import { Readable } from "node:stream";
 import { buffer } from "node:stream/consumers";
@@ -44,7 +45,7 @@ it.skipIf(!endpoint)(
       const serviceStore = () =>
         new S3Store(client, "nightwire-local", root + "/bbs");
       const settings = new ConfigService(serviceStore());
-      await settings.init();
+      await settings.init(nightwireConfig());
       const area = (await settings.read()).fileAreas[0]!.id;
       const app = await buildApp(serviceStore());
       const account = { nickname: "Caller", password: "temporary local test" };

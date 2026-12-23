@@ -1,3 +1,4 @@
+import { nightwireConfig } from "./config-fixture.js";
 import { createHash } from "node:crypto";
 import { expect, it, onTestFinished } from "vitest";
 import { program } from "../src/cli/program.js";
@@ -15,7 +16,7 @@ async function setup() {
   const admin = (...args: string[]) =>
     program(store).parseAsync(args, { from: "user" });
   const settings = new ConfigService(store);
-  await settings.init();
+  await settings.init(nightwireConfig());
   const config = await settings.read();
   const board = config.messageAreas[0]!.id;
   const area = config.fileAreas[0]!.id;

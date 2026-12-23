@@ -99,93 +99,10 @@ function validate(value: unknown, stored: boolean): Config {
   return config;
 }
 
-function defaults(): Config {
-  return {
-    version: 1,
-    name: "Nightwire BBS",
-    description: "A bulletin board for the night shift.",
-    sysop: "SysOp",
-    welcome: "Welcome to Nightwire.",
-    motd: "Share your latest project in General Discussion.",
-    timezone: "UTC",
-    registration: true,
-    maintenance: false,
-    maxMessageLength: 10000,
-    maxUploadBytes: 10485760,
-    sessionHours: 24,
-    allowedExtensions: [],
-    blockedExtensions: [],
-    messageAreas: [
-      {
-        id: randomUUID(),
-        name: "General Discussion",
-        description: "Introductions and conversation",
-        order: 1,
-      },
-      {
-        id: randomUUID(),
-        name: "Computers & Technology",
-        description: "Hardware, software and vintage systems",
-        order: 2,
-      },
-      {
-        id: randomUUID(),
-        name: "Programming",
-        description: "Source code and project notes",
-        order: 3,
-      },
-      {
-        id: randomUUID(),
-        name: "Games",
-        description: "Game discussion and high scores",
-        order: 4,
-      },
-      {
-        id: randomUUID(),
-        name: "Off Topic",
-        description: "Everything else",
-        order: 5,
-      },
-    ],
-    fileAreas: [
-      {
-        id: randomUUID(),
-        name: "Utilities",
-        description: "Useful tools",
-        order: 1,
-      },
-      {
-        id: randomUUID(),
-        name: "Games",
-        description: "Shareware and freeware",
-        order: 2,
-      },
-      {
-        id: randomUUID(),
-        name: "Programming",
-        description: "Developer tools and source archives",
-        order: 3,
-      },
-      {
-        id: randomUUID(),
-        name: "Documents",
-        description: "Manuals and guides",
-        order: 4,
-      },
-      {
-        id: randomUUID(),
-        name: "Miscellaneous",
-        description: "Other uploads",
-        order: 5,
-      },
-    ],
-  };
-}
-
 export class ConfigService {
   constructor(private readonly store: Store) {}
 
-  async init(initial?: Config): Promise<boolean> {
+  async init(initial: Config): Promise<boolean> {
     const existing = await this.store.get(key);
     if (existing) {
       validate(existing.value, true);
@@ -203,7 +120,7 @@ export class ConfigService {
       );
     }
 
-    const candidate = validate(initial ?? defaults(), false);
+    const candidate = validate(initial, false);
     try {
       if (await this.store.put(key, candidate)) return true;
     } catch (error) {

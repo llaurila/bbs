@@ -1,3 +1,4 @@
+import { nightwireConfig } from "./config-fixture.js";
 import { it, expect } from "vitest";
 import { http } from "../src/server/http.js";
 import { access } from "../src/server/access.js";
@@ -9,7 +10,7 @@ import { buildApp } from "../src/server/app.js";
 
 it("rotates the cookie, survives restart and rejects sessions after a password change", async () => {
   const store = new MemoryStore();
-  await new ConfigService(store).init();
+  await new ConfigService(store).init(nightwireConfig());
   let app = await buildApp(store);
   const post = (url: string, payload: object, cookie = "") =>
     app.inject({
@@ -66,7 +67,7 @@ it("rotates the cookie, survives restart and rejects sessions after a password c
 it("sets secure host-only session cookies, filters private data and observes CLI policy changes", async () => {
   const store = new MemoryStore();
   const settings = new ConfigService(store);
-  await settings.init();
+  await settings.init(nightwireConfig());
   const app = await http(true);
   const user = { ...home.user!, realName: "Private Name" };
   access(

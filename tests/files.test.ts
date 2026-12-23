@@ -1,3 +1,4 @@
+import { nightwireConfig } from "./config-fixture.js";
 import { Readable } from "node:stream";
 import { text } from "node:stream/consumers";
 import { afterEach, expect, it, vi } from "vitest";
@@ -9,7 +10,7 @@ const user = { id: "a", nickname: "Ada", lastLogin: null };
 async function setup() {
   const store = new MemoryStore();
   const config = new ConfigService(store);
-  await config.init();
+  await config.init(nightwireConfig());
   const areas = (await config.read()).fileAreas;
   const area = areas[0]!.id;
   const other = areas[1]!.id;

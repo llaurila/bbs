@@ -13,6 +13,7 @@ import { MessageService } from "../src/core/messages.js";
 import { ConfigService, configFromTemplate } from "../src/core/config.js";
 import { Fault } from "../src/core/store.js";
 import { MemoryStore } from "../src/storage/memory.js";
+import { sortedNightwireTemplate, withoutAreaIds } from "./config-fixture.js";
 
 const temporaryDirectories: string[] = [];
 afterEach(async () => {
@@ -74,7 +75,7 @@ it("exposes branding commands in default help and generates fresh IDs from stric
   expect(
     new Set([...first.messageAreas, ...first.fileAreas].map((area) => area.id))
       .size,
-  ).toBe(10);
+  ).toBe(template.messageAreas.length + template.fileAreas.length);
   expect(first.messageAreas.map((area) => area.id)).not.toEqual(
     second.messageAreas.map((area) => area.id),
   );
@@ -104,13 +105,16 @@ it("validates every bundled asset, contends safely, and seeds only from the syst
   }
 
   const config = await new ConfigService(store).read();
-  expect(config.messageAreas.map((area) => area.id)).toHaveLength(5);
-  expect(config.fileAreas.map((area) => area.id)).toHaveLength(5);
+  const template = sortedNightwireTemplate();
+  expect(withoutAreaIds(config)).toEqual(template);
+  expect((await store.get("config/system.json"))?.value).toEqual(config);
+  expect(config.messageAreas.map((area) => area.id)).toHaveLength(template.messageAreas.length);
+  expect(config.fileAreas.map((area) => area.id)).toHaveLength(template.fileAreas.length);
   expect(
     new Set(
       [...config.messageAreas, ...config.fileAreas].map((area) => area.id),
     ).size,
-  ).toBe(10);
+  ).toBe(template.messageAreas.length + template.fileAreas.length);
   expect(writeAssets).toHaveBeenCalledTimes(2);
   expect(await new BrandingService(store).inspect()).toEqual({
     theme: "valid",
@@ -205,7 +209,7 @@ it("preserves successful seeds after a partial failure and keeps repeat init rea
     "branding assets need recovery",
   );
   const installed = await new ConfigService(store).read();
-  expect(installed.messageAreas).toHaveLength(5);
+  expect(installed.messageAreas).toHaveLength(sortedNightwireTemplate().messageAreas.length);
   expect(await new BrandingService(store).inspect()).toEqual({
     theme: "valid",
     banner: "missing",

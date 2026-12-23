@@ -1,7 +1,7 @@
 import { SaxesParser, type SaxesTagNS } from "saxes";
+import { BANNER_LIMIT } from "./branding-limits.js";
 import { Fault } from "./store.js";
 
-const BANNER_LIMIT = 512 * 1024;
 const SVG_NAMESPACE = "http://www.w3.org/2000/svg";
 const XMLNS_NAMESPACE = "http://www.w3.org/2000/xmlns/";
 const words = (value: string) => new Set(value.split(" "));
