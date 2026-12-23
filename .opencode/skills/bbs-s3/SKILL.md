@@ -1,0 +1,7 @@
+---
+name: bbs-s3
+description: Implement S3-only storage with concurrency, idempotency and recovery
+---
+
+Use AWS SDK v3 and standard credentials. All persistent state lives under configured private bucket/prefix. Use immutable IDs and safe encoded or hashed keys; never raw path fragments. Use If-None-Match: * for create and If-Match with observed ETag for update; handle 409/412 according to operation and reread on conflict. Bound retries with jitter. Do not use LIST as a uniqueness lock; paginate with continuation tokens. Avoid full-bucket scans on hot paths.
+Design authoritative nickname and filename reservations; handle abandoned reservations without deleting a live writer's data. Publish via a single authoritative record or explicit CAS state transition. Document crash points, idempotency and repair with dry-run. Sequence allocation alone does not ensure chronological visibility: prevent a lower pending number from appearing after a reader advances beyond it (e.g. serialize per-area publication using CAS manifest or explicit committed frontier with safe gap resolution). Explain trade-offs. Read pointers only advance with CAS max semantics. Never treat ETag as file checksum. No cross-object atomicity assumptions. Test actual AWS semantics only with explicit approval in an isolated prefix; emulator evidence is distinct. Recommend versioning and least privilege; no public bucket.
