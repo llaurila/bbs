@@ -1,0 +1,70 @@
+{
+  "version": 1,
+  "name": "Nightwire BBS",
+  "description": "A bulletin board for the night shift.",
+  "sysop": "SysOp",
+  "welcome": "Welcome to Nightwire.",
+  "motd": "Share your latest project in General Discussion.",
+  "timezone": "UTC",
+  "registration": true,
+  "maintenance": false,
+  "maxMessageLength": 10000,
+  "maxUploadBytes": 10485760,
+  "sessionHours": 24,
+  "allowedExtensions": [],
+  "blockedExtensions": [],
+  "messageAreas": [
+    {
+      "name": "General Discussion",
+      "description": "Introductions and conversation",
+      "order": 1
+    },
+    {
+      "name": "Computers & Technology",
+      "description": "Hardware, software and vintage systems",
+      "order": 2
+    },
+    {
+      "name": "Programming",
+      "description": "Source code and project notes",
+      "order": 3
+    },
+    {
+      "name": "Games",
+      "description": "Game discussion and high scores",
+      "order": 4
+    },
+    {
+      "name": "Off Topic",
+      "description": "Everything else",
+      "order": 5
+    }
+  ],
+  "fileAreas": [
+    {
+      "name": "Utilities",
+      "description": "Useful tools",
+      "order": 1
+    },
+    {
+      "name": "Games",
+      "description": "Shareware and freeware",
+      "order": 2
+    },
+    {
+      "name": "Programming",
+      "description": "Developer tools and source archives",
+      "order": 3
+    },
+    {
+      "name": "Documents",
+      "description": "Manuals and guides",
+      "order": 4
+    },
+    {
+      "name": "Miscellaneous",
+      "description": "Other uploads",
+      "order": 5
+    }
+  ]
+}

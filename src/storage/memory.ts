@@ -19,6 +19,37 @@ export class MemoryStore implements Store {
       };
   }
 
+  async readBytes(key: string, maxBytes: number) {
+    checkedKey(key);
+    if (
+      !Number.isSafeInteger(maxBytes) ||
+      maxBytes < 0 ||
+      maxBytes >= Number.MAX_SAFE_INTEGER
+    )
+      throw new Error("Invalid read limit");
+    const object = this.objects.get(key);
+    if (!object) return undefined;
+    if (object.data.byteLength > maxBytes)
+      return { kind: "too-large" as const, etag: object.etag };
+    return {
+      kind: "value" as const,
+      bytes: Uint8Array.from(object.data),
+      etag: object.etag,
+    };
+  }
+
+  async putBytes(
+    key: string,
+    bytes: Uint8Array,
+    contentType: "application/json" | "image/svg+xml",
+    etag?: string,
+  ) {
+    checkedKey(key);
+    if (contentType !== "application/json" && contentType !== "image/svg+xml")
+      throw new Error("Invalid raw object content type");
+    return this.save(key, Buffer.from(bytes), etag);
+  }
+
   private save(key: string, data: Buffer, etag?: string) {
     if (etag !== undefined) revision(etag);
     if (this.objects.get(checkedKey(key))?.etag !== etag) return false;

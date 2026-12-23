@@ -6,7 +6,7 @@ import {
   type ReactNode,
 } from "react";
 import { createRoot } from "react-dom/client";
-import type { Area, Board, Home, Message } from "../src/core/types.js";
+import type { Area, Board, Home, Message, Theme } from "../src/core/types.js";
 import { Banner } from "./banner.js";
 import { request, Failure, Key, useKeys } from "./terminal.js";
 import { areaPage } from "./area-pages.js";
@@ -25,6 +25,46 @@ import {
   type Screen,
 } from "./page-context.js";
 import "./style.css";
+
+const paletteVariables = [
+  ["background", "--background"],
+  ["surface", "--surface"],
+  ["text", "--text"],
+  ["border", "--border"],
+  ["primary", "--primary"],
+  ["hotkey", "--hotkey"],
+  ["bar", "--bar"],
+  ["barText", "--bar-text"],
+  ["footerText", "--footer-text"],
+  ["bright", "--bright"],
+  ["success", "--success"],
+  ["greeting", "--greeting"],
+  ["action", "--action"],
+  ["highlight", "--highlight"],
+  ["muted", "--muted"],
+  ["input", "--input"],
+  ["separator", "--separator"],
+  ["error", "--error"],
+] as const;
+
+function themeColors(theme: Theme | null | undefined) {
+  if (!theme || theme.version !== 1 || !theme.colors) return null;
+  const values: Array<readonly [string, string]> = [];
+  for (const [field, variable] of paletteVariables) {
+    const value = theme.colors[field];
+    if (!/^#[0-9a-f]{6}$/i.test(value)) return null;
+    values.push([variable, value]);
+  }
+  return values;
+}
+
+function applyTheme(theme: Theme | null | undefined) {
+  const root = document.documentElement;
+  for (const [, variable] of paletteVariables)
+    root.style.removeProperty(variable);
+  for (const [variable, value] of themeColors(theme) ?? [])
+    root.style.setProperty(variable, value);
+}
 
 function Clock({ zone }: { zone: string }) {
   const [now, setNow] = useState(() => new Date());
@@ -90,6 +130,7 @@ function App() {
   const locked = useRef(false);
   const interrupted = useRef<Element | null>(null);
   const [error, setError] = useState("");
+  const [refreshToken, setRefreshToken] = useState(0);
   useKeys(busy);
   const config = home?.config;
   const user = home?.user;
@@ -97,6 +138,7 @@ function App() {
     return request<T>(path, body, actor);
   }
   const channel = useRef<BroadcastChannel | null>(null);
+  useLayoutEffect(() => applyTheme(config?.theme), [config?.theme]);
   useEffect(() => {
     if (!("BroadcastChannel" in window)) return;
     const sessions = new BroadcastChannel("nightwire-session");
@@ -120,8 +162,11 @@ function App() {
           data.config.maintenance !== home.config.maintenance
         ) {
           window.location.reload();
-        } else if (JSON.stringify(data.config) !== JSON.stringify(home.config))
-          setHome(data);
+        } else {
+          setRefreshToken((token) => token + 1);
+          if (JSON.stringify(data.config) !== JSON.stringify(home.config))
+            setHome(data);
+        }
       } catch {
         /* Keep the current screen on transient connection loss. */
       }
@@ -303,14 +348,21 @@ function App() {
   return (
     <>
       <header>
-        <span>
+        <span className="brand-name">
           <b aria-hidden="true">▂▄▆█</b> {config?.name ?? "BBS"}
         </span>
         <span className="online">
           {config && !config.maintenance ? "● Online" : "○ Offline"}
         </span>
       </header>
-      {initial && <Banner name={config.name} />}
+      {initial && (
+        <Banner
+          key={config.bannerRevision}
+          name={config.name}
+          revision={config.bannerRevision}
+          retryToken={refreshToken}
+        />
+      )}
       <h1
         tabIndex={-1}
         aria-label={initial ? "System access" : config ? title : "Connecting"}

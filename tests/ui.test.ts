@@ -1,7 +1,9 @@
 // pnpm build && BBS_UI=1 pnpm test tests/ui.test.ts (Playwright Chromium)
 import { expect, it } from "vitest";
+import { readFile } from "node:fs/promises";
 import { chromium } from "playwright";
 import { resolve } from "node:path";
+import { BrandingService } from "../src/core/branding.js";
 
 const built = (module: string) => import(resolve(`dist/${module}.js`));
 
@@ -24,6 +26,14 @@ it.skipIf(process.env.BBS_UI !== "1").each([
     const store = new MemoryStore();
     const config = new ConfigService(store);
     await config.init();
+    await new BrandingService(store).seed(
+      await readFile(
+        new URL("../templates/nightwire/theme.json", import.meta.url),
+      ),
+      await readFile(
+        new URL("../templates/nightwire/banner.svg", import.meta.url),
+      ),
+    );
     const sender = await new AuthService(store).register(
       "NightOwl",
       "Sample User",
@@ -71,10 +81,15 @@ it.skipIf(process.env.BBS_UI !== "1").each([
       };
       await page.goto(await app.listen({ host: "127.0.0.1", port: 0 }));
       await expectPage("System access");
-      if (process.env.BBS_UI_SHOTS)
+      if (process.env.BBS_UI_SHOTS) {
+        await page.waitForFunction(() => {
+          const image = document.querySelector<HTMLImageElement>(".banner img");
+          return image?.complete && image.naturalWidth > 0;
+        });
         await page.screenshot({
           path: resolve(process.env.BBS_UI_SHOTS, `nightwire-${name}.png`),
         });
+      }
       await key("a");
       await expectPage("About");
       await key("q");

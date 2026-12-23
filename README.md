@@ -71,6 +71,8 @@ node dist/server/main.js
 
 `init` creates settings and sample areas, not the bucket or an admin account. Repeating it does not overwrite an installation. **Registration starts open.** To close it before launch, run `node dist/cli/main.js config set registration false`. Settings live in S3 and take effect on the next service read. Visible tabs refresh display settings every minute; re-enter areas to refresh their lists. See the [SysOp manual](docs/SYSOP.md) for user management, moderation, area archival and maintenance. Run `node dist/cli/main.js --help` independently of the server; use an interactive terminal for password prompts.
 
+Fresh installations load the bundled Nightwire palette and complete SVG welcome artwork. The built CLI and container package them at `dist/templates/nightwire/`; the commands resolve those assets independently of the current directory. Existing installations are not changed by upgrades: from the repository root, an operator may explicitly import missing defaults with `pnpm bbs theme import ./templates/nightwire/theme.json` and `pnpm bbs banner import ./templates/nightwire/banner.svg`. The configured board name is separate from the artwork, so changing it does not edit the lettering in the image. See [installation branding](docs/BRANDING.md) for customisation and SVG compatibility.
+
 ### Docker alternative
 
 Use the same image for one-off administration and the long-running server. Example with a host-based TLS proxy, a dedicated bucket, role credentials available inside the containers and the required variables exported above:

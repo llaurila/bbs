@@ -1,5 +1,6 @@
 import { AuthService } from "../core/auth.js";
 import { ConfigService } from "../core/config.js";
+import { BrandingService } from "../core/branding.js";
 import type { Store } from "../core/store.js";
 import { access } from "./access.js";
 import { http } from "./http.js";
@@ -18,7 +19,8 @@ export async function buildApp(
   await settings.read();
   const app = await http(production);
   const auth = new AuthService(store);
-  content(app, store, access(app, settings, auth, production));
+  const branding = new BrandingService(store);
+  content(app, store, access(app, settings, auth, branding, production));
   if (web) await serveWeb(app, root);
   return app;
 }

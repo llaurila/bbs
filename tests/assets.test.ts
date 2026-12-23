@@ -9,6 +9,8 @@ it("serves a browser entry point separately from JSON endpoints", async () => {
   const home = await app.inject("/");
   expect(home.statusCode).toBe(200);
   expect(home.headers["content-type"]).toMatch(/^text\/html/);
+  expect(home.body).toContain("<title>Community BBS</title>");
+  expect(home.body).not.toContain("<title>Nightwire BBS</title>");
   expect((await app.inject("/api/unknown")).json()).toEqual({
     error: "Not found",
   });

@@ -388,6 +388,10 @@ An optional S3 endpoint override may be supported for local development and auto
 
 All non-bootstrap BBS configuration should be stored in S3.
 
+### Installation branding
+
+[Installation branding](BRANDING.md) is a normative part of this specification. A fresh installation reproduces Nightwire BBS from a template. Each SysOp controls one site-wide palette and a complete static SVG welcome banner in S3. The application must also work without either asset.
+
 ### System configuration
 
 Support at least:
@@ -421,6 +425,8 @@ Example commands:
 
 ```shell
 bbs init
+bbs theme import ./theme.json
+bbs banner import ./banner.svg
 
 bbs config show
 bbs config get <key>
@@ -679,7 +685,7 @@ Do not implement:
 - Web-based administration.
 - Multiple BBS installations managed through one UI.
 - Database-backed storage.
-- User-defined themes.
+- Per-user themes and theme selection by visitors.
 - Full-text search.
 - Automated malware scanning.
 

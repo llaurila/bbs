@@ -1,7 +1,13 @@
-import type { Config, PublicConfig, User } from "../core/types.js";
+import type { Config, PublicConfig, Theme, User } from "../core/types.js";
 
 // Explicit allowlists: extending a storage schema cannot accidentally expose a field.
-export function publicConfig(config: Config): PublicConfig {
+export function publicConfig(
+  config: Config,
+  branding: { theme: Theme | null; bannerRevision: string | null } = {
+    theme: null,
+    bannerRevision: null,
+  },
+): PublicConfig {
   const {
     name,
     description,
@@ -25,6 +31,8 @@ export function publicConfig(config: Config): PublicConfig {
     maintenance,
     maxMessageLength,
     maxUploadBytes,
+    theme: branding.theme,
+    bannerRevision: branding.bannerRevision,
   };
 }
 

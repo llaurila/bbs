@@ -8,6 +8,7 @@ RUN pnpm install --frozen-lockfile
 COPY tsconfig.json tsconfig.build.json ./
 COPY src/ src/
 COPY web/ web/
+COPY templates/ templates/
 RUN pnpm build
 
 FROM deps AS prod-deps

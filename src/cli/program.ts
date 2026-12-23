@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { confirm, editor, password } from "@inquirer/prompts";
 import { Command, Option } from "commander";
 import { AuthService } from "../core/auth.js";
+import { registerBrandingCommands } from "./branding.js";
 import { FileService } from "../core/files.js";
 import { MessageService } from "../core/messages.js";
 import { ConfigService } from "../core/config.js";
@@ -72,13 +73,8 @@ export function createProgram(
     .description("Nightwire SysOp console")
     .exitOverride();
   const service = () => new ConfigService(connect());
-  root
-    .command("init")
-    .description("Initialize an empty prefix or verify existing settings")
-    .action(async () => {
-      await service().init();
-      console.log("BBS configuration ready");
-    });
+  registerBrandingCommands(root, connect);
+
   const config = root.command("config").description("Manage system settings");
   config
     .command("show")
@@ -295,17 +291,15 @@ export function createProgram(
     .command("maintenance")
     .description("Inspect or repair storage");
   for (const task of ["check", "repair", "cleanup-sessions"] as const) {
-    const command = maintenance
-      .command(task)
-      .description(
-        {
-          check:
-            "Inspect configuration, messages, files and sessions (read-only)",
-          repair: "Inspect messages and files; dry run by default",
-          "cleanup-sessions":
-            "Find expired or revoked sessions; dry run by default",
-        }[task],
-      );
+    const command = maintenance.command(task).description(
+      {
+        check:
+          "Inspect configuration, messages, files and sessions (read-only)",
+        repair: "Inspect messages and files; dry run by default",
+        "cleanup-sessions":
+          "Find expired or revoked sessions; dry run by default",
+      }[task],
+    );
     if (task !== "check")
       command
         .addOption(

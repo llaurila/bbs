@@ -2,6 +2,20 @@ import type { Readable } from "node:stream";
 export type Entry<T> = { value: T; etag: string };
 export interface Store {
   get<T>(key: string): Promise<Entry<T> | undefined>;
+  readBytes(
+    key: string,
+    maxBytes: number,
+  ): Promise<
+    | { kind: "value"; bytes: Uint8Array; etag: string }
+    | { kind: "too-large"; etag: string }
+    | undefined
+  >;
+  putBytes(
+    key: string,
+    bytes: Uint8Array,
+    contentType: "application/json" | "image/svg+xml",
+    etag?: string,
+  ): Promise<boolean>;
   // undefined etag means create only. false means precondition lost.
   put<T>(key: string, value: T, etag?: string): Promise<boolean>;
   remove(key: string, etag: string): Promise<boolean>;

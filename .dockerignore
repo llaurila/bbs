@@ -14,6 +14,10 @@
 !web/*.tsx
 !web/*.html
 !web/*.css
+!templates/
+!templates/nightwire/
+!templates/nightwire/*.json
+!templates/nightwire/*.svg
 **/.env*
 **/.aws
 node_modules

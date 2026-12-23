@@ -2,6 +2,7 @@ import { it, expect } from "vitest";
 import { http } from "../src/server/http.js";
 import { access } from "../src/server/access.js";
 import { ConfigService } from "../src/core/config.js";
+import { BrandingService } from "../src/core/branding.js";
 import { MemoryStore } from "../src/storage/memory.js";
 import { home } from "./fixtures.js";
 import { buildApp } from "../src/server/app.js";
@@ -63,7 +64,8 @@ it("rotates the cookie, survives restart and rejects sessions after a password c
 }, 15000);
 
 it("sets secure host-only session cookies, filters private data and observes CLI policy changes", async () => {
-  const settings = new ConfigService(new MemoryStore());
+  const store = new MemoryStore();
+  const settings = new ConfigService(store);
   await settings.init();
   const app = await http(true);
   const user = { ...home.user!, realName: "Private Name" };
@@ -77,6 +79,7 @@ it("sets secure host-only session cookies, filters private data and observes CLI
       change: async () => {},
       logout: async () => {},
     },
+    new BrandingService(store),
     true,
   );
   const headers = {

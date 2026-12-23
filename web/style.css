@@ -4,13 +4,31 @@
     "Liberation Mono",
     Consolas,
     monospace;
-  background: #040615;
-  color: #cbc8ff;
   color-scheme: dark;
-  --gold: #ffda72;
-  --cyan: #6dfaff;
-  --rule: #6660cb;
-  --ink: #080b22;
+  --background: #101114;
+  --surface: #181a20;
+  --text: #e5e7eb;
+  --border: #6b7280;
+  --primary: #a5b4fc;
+  --hotkey: #fbbf24;
+  --bar: #292b33;
+  --bar-text: #f3f4f6;
+  --footer-text: #d1d5db;
+  --bright: #ffffff;
+  --success: #86efac;
+  --greeting: #f3f4f6;
+  --action: #f3f4f6;
+  --highlight: #374151;
+  --muted: #9ca3af;
+  --input: #111318;
+  --separator: #4b5563;
+  --error: #fca5a5;
+  --gold: var(--hotkey);
+  --cyan: var(--primary);
+  --rule: var(--border);
+  --ink: var(--surface);
+  background: var(--background);
+  color: var(--text);
 }
 * {
   box-sizing: border-box;
@@ -21,13 +39,14 @@ body {
   place-items: center;
   margin: 0;
   padding: 3vh 1rem;
+  background: var(--background);
 }
 main {
-  background: var(--ink);
+  background: var(--surface);
   width: min(84ch, 100%);
   min-width: 0;
   overflow-wrap: anywhere;
-  border: 3px double var(--rule);
+  border: 3px double var(--border);
 }
 header,
 footer {
@@ -35,60 +54,57 @@ footer {
   justify-content: space-between;
   align-items: center;
   gap: 1ch;
-  background: #272163;
+  background: var(--bar);
   padding: 0.45em 2ch;
-  color: #dfddff;
+  color: var(--bar-text);
   font-size: 0.9em;
 }
 header {
   text-transform: uppercase;
   font-weight: bold;
   letter-spacing: 0.08em;
-  color: white;
+  color: var(--bar-text);
+}
+.brand-name {
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 header b {
-  color: var(--cyan);
+  color: var(--primary);
   letter-spacing: 0;
   margin-right: 0.5ch;
 }
 .online {
-  color: #6bffce;
+  color: var(--success);
   flex: none;
 }
 footer {
   flex-wrap: wrap;
-  color: #c3c1ff;
-  border-top: 1px solid var(--rule);
+  color: var(--footer-text);
+  border-top: 1px solid var(--border);
 }
 .banner {
-  position: relative;
-  container-type: inline-size;
-}
-.banner svg {
-  display: block;
   width: 100%;
 }
-.wordmark {
-  position: absolute;
-  inset: 0;
+.banner img {
+  display: block;
+  width: 100%;
+  height: auto;
 }
-.banner strong {
-  position: absolute;
-  inset: 3% 4% 54%;
-  display: grid;
-  place-items: center;
+.banner-fallback {
+  padding: 1.1em 2ch 0;
   text-align: center;
-  text-transform: uppercase;
-  font-size: clamp(14px, 4cqw, 36px);
-  color: var(--cyan);
-  line-height: 1.15;
+}
+.banner-fallback h2 {
+  max-width: 100%;
+  overflow-wrap: anywhere;
 }
 h1,
 h2 {
   font: inherit;
   font-weight: bold;
   margin: 0;
-  color: var(--cyan);
+  color: var(--primary);
 }
 h1 {
   display: flex;
@@ -101,7 +117,7 @@ h1 {
 }
 h1:focus-visible span::before,
 h1:focus-visible span::after {
-  color: var(--gold);
+  color: var(--hotkey);
 }
 h1:focus-visible span {
   text-decoration: underline;
@@ -111,15 +127,15 @@ h1::before,
 h1::after {
   content: "";
   flex: 1;
-  border-top: 4px double var(--rule);
+  border-top: 4px double var(--border);
 }
 h1 span::before {
   content: "╡ ";
-  color: var(--rule);
+  color: var(--border);
 }
 h1 span::after {
   content: " ╞";
-  color: var(--rule);
+  color: var(--border);
 }
 .banner + h1 {
   margin-top: 0.25em;
@@ -139,18 +155,18 @@ pre {
   white-space: pre-wrap;
 }
 .greeting {
-  color: #f3efff;
+  color: var(--greeting);
   font-weight: bold;
   font-size: 1.18em;
   margin-bottom: 0.1em;
 }
 .prompt {
-  color: var(--cyan);
+  color: var(--primary);
   margin-top: 1em;
 }
 .prompt span,
 kbd {
-  color: var(--gold);
+  color: var(--hotkey);
 }
 nav {
   display: flex;
@@ -171,7 +187,7 @@ button,
 a {
   font: inherit;
   font-weight: bold;
-  color: #f2eeff;
+  color: var(--action);
   background: none;
   border: none;
   padding: 0.45em 0.6ch;
@@ -191,16 +207,16 @@ a:hover,
 button:focus-visible,
 a:focus-visible,
 button[type="submit"] {
-  background: #39348b;
-  color: white;
+  background: var(--highlight);
+  color: var(--bright);
 }
 :focus-visible:not(h1) {
-  outline: 2px solid var(--gold);
+  outline: 2px solid var(--hotkey);
   outline-offset: 2px;
 }
 button:disabled,
 button:disabled kbd {
-  color: #9892b7;
+  color: var(--muted);
   cursor: default;
 }
 form {
@@ -214,15 +230,15 @@ textarea {
 }
 label {
   margin-bottom: 1em;
-  color: var(--cyan);
+  color: var(--primary);
 }
 input,
 textarea {
   font: inherit;
-  border: 1px solid var(--rule);
-  background: #101437;
+  border: 1px solid var(--border);
+  background: var(--input);
   padding: 0.4em;
-  color: white;
+  color: var(--bright);
   width: 100%;
   border-radius: 0;
   margin-top: 0.25em;
@@ -233,8 +249,8 @@ textarea {
 pre {
   font: inherit;
   padding: 1em 0;
-  color: #fff;
-  border-block: 1px dashed var(--rule);
+  color: var(--bright);
+  border-block: 1px dashed var(--border);
   tab-size: 4;
 }
 ul {
@@ -244,27 +260,27 @@ ul {
 }
 li {
   padding-bottom: 0.65em;
-  border-bottom: 1px dashed #443e8b;
+  border-bottom: 1px dashed var(--separator);
   margin-bottom: 0.5em;
 }
 li strong,
 [role="status"] {
-  color: var(--cyan);
+  color: var(--primary);
 }
 .columns {
   display: grid;
   grid-template-columns: 2fr 11ch 12ch 2fr;
   gap: 1ch;
   align-items: center;
-  border-bottom: 1px dashed var(--rule);
-  color: var(--cyan);
+  border-bottom: 1px dashed var(--border);
+  color: var(--primary);
 }
 .entry {
   color: inherit;
 }
 [role="alert"]:not(:empty) {
   padding: 0.65em 0;
-  color: #ffabae;
+  color: var(--error);
 }
 @media (max-width: 720px) {
   :root {

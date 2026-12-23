@@ -23,6 +23,30 @@ export interface Config {
   messageAreas: Area[];
   fileAreas: Area[];
 }
+export interface ThemeColors {
+  background: string;
+  surface: string;
+  text: string;
+  border: string;
+  primary: string;
+  hotkey: string;
+  bar: string;
+  barText: string;
+  footerText: string;
+  bright: string;
+  success: string;
+  greeting: string;
+  action: string;
+  highlight: string;
+  muted: string;
+  input: string;
+  separator: string;
+  error: string;
+}
+export interface Theme {
+  version: 1;
+  colors: ThemeColors;
+}
 export type PublicConfig = Omit<
   Config,
   | "version"
@@ -31,7 +55,10 @@ export type PublicConfig = Omit<
   | "sessionHours"
   | "allowedExtensions"
   | "blockedExtensions"
->;
+> & {
+  theme: Theme | null;
+  bannerRevision: string | null;
+};
 export interface User {
   id: string;
   nickname: string;

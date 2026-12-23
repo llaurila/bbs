@@ -2,18 +2,26 @@
 
 Use one private, versioned general-purpose S3 bucket or dedicated prefix per installation. All paths below are relative to that prefix. Structured objects are UTF-8 JSON with `version: 1`. Object ETags are opaque conditions, **not** file hashes, sequence numbers or transactions. See [adapter semantics](ADAPTER.md) for configuration, conditional requests, pagination, retry limits and the AWS test procedure.
 
-| Key | Authority | Protocol |
-| --- | --- | --- |
-| `config/system.json` | Settings and ordered message/file areas, including archives | [Bootstrap and configuration](SYSOP.md) |
-| `users/{canonicalNickname}.json` | Account, Argon2id hash and credential generation | [Accounts](ACCOUNTS.md) |
-| `sessions/{tokenDigest}.json` | Session bound to user ID and generation | [Accounts](ACCOUNTS.md) |
-| `messages/{area}/manifest.json` | Highest published number, ordered live headers and reservations | [Messages](MESSAGES.md) |
-| `messages/{area}/bodies/{uuid}.json` | Immutable text body | [Messages](MESSAGES.md) |
-| `user-state/{user}/message-areas/{area}.json` | Highest read number | [Messages](MESSAGES.md) |
-| `files/{area}/names/{filenameDigest}.json` | Filename claim and, when ready, metadata and object reference | [Files](FILES.md) |
-| `files/{area}/content/{id}` | Immutable bytes | [Files](FILES.md) |
+| Key                                           | Authority                                                       | Protocol                                                                                           |
+| --------------------------------------------- | --------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
+| `config/system.json`                          | Settings and ordered message/file areas, including archives     | [Bootstrap and configuration](SYSOP.md)                                                            |
+| `config/theme.json`                           | Raw UTF-8 JSON installation palette (maximum 8 KiB)             | [Installation branding](BRANDING.md); create-only seed or conditional replacement by observed ETag |
+| `config/banner.svg`                           | Raw UTF-8 static SVG installation artwork (maximum 512 KiB)     | [Installation branding](BRANDING.md); create-only seed or conditional replacement by observed ETag |
+| `users/{canonicalNickname}.json`              | Account, Argon2id hash and credential generation                | [Accounts](ACCOUNTS.md)                                                                            |
+| `sessions/{tokenDigest}.json`                 | Session bound to user ID and generation                         | [Accounts](ACCOUNTS.md)                                                                            |
+| `messages/{area}/manifest.json`               | Highest published number, ordered live headers and reservations | [Messages](MESSAGES.md)                                                                            |
+| `messages/{area}/bodies/{uuid}.json`          | Immutable text body                                             | [Messages](MESSAGES.md)                                                                            |
+| `user-state/{user}/message-areas/{area}.json` | Highest read number                                             | [Messages](MESSAGES.md)                                                                            |
+| `files/{area}/names/{filenameDigest}.json`    | Filename claim and, when ready, metadata and object reference   | [Files](FILES.md)                                                                                  |
+| `files/{area}/content/{id}`                   | Immutable bytes                                                 | [Files](FILES.md)                                                                                  |
 
 The linked protocols describe write ordering, contention, ambiguous responses, idempotency, and repair. The layout deliberately combines each unique-name index with its authoritative record. Never infer publication from object existence alone. Area and user IDs do not change with display labels. A list is not a transaction; enforce conditional writes on every mutation. Administrators must not edit S3 objects outside the services during normal operation.
+
+## Branding raw-object request pattern
+
+Branding uses only the fixed keys `config/theme.json` and `config/banner.svg`; adapter key validation still applies and callers cannot supply arbitrary paths. Reads normally use one ranged `GetObject` (`bytes=0-{maxBytes}`) and are also consumed incrementally, stopping as soon as the byte cap plus one byte proves oversize. An empty object may reject a range request, so that case falls back to an un-ranged get that is still stopped at the same bound. The adapter returns the object ETag even for an oversized object so replacement can use `If-Match` rather than becoming impossible. A missing object is distinct from an I/O failure; malformed/oversized assets are handled independently by the core validator. Writes are one `PutObject` with `If-None-Match: *` when absent or `If-Match: <observed ETag>` when replacing. HTTP 409/412 precondition outcomes become `false`; the adapter does not retry or treat ETags as hashes. Branding imports surface a conflict for explicit operator retry. Seeding is create-only and never overwrites an import. After an ambiguous seed write, core rereads the fixed key and recognizes success only if its bytes exactly match the validated seed; otherwise it preserves the original storage error.
+
+This is not a transaction across the theme and banner keys: the theme may be created before a later banner failure. Rerunning seed is safe and will preserve whichever object already exists. Normal readers validate each object independently. S3 does not provide a multi-key snapshot, so a reader can observe a theme and banner from different points in time during concurrent imports. A banner's public revision is a SHA-256-derived opaque token over validated bytes, not its S3 ETag; it is used only for cache freshness.
 
 ## Operations
 

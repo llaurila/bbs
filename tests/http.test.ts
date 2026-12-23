@@ -49,7 +49,12 @@ it("only publishes public fields from home records", () => {
     newSetting: "Private",
   };
   expect(publicUser(account)).toEqual(home.user);
-  expect(publicConfig(settings)).toEqual(home.config);
+  expect(
+    publicConfig(settings, {
+      theme: home.config.theme,
+      bannerRevision: home.config.bannerRevision,
+    }),
+  ).toEqual(home.config);
 });
 it("requires TLS and same-origin custom headers; hides internal errors", async () => {
   const app = await http(true);

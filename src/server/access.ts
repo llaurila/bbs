@@ -1,6 +1,7 @@
 import type { FastifyInstance, FastifyRequest } from "fastify";
 import { z } from "zod";
 import { ConfigService } from "../core/config.js";
+import { BrandingService } from "../core/branding.js";
 import { Fault } from "../core/store.js";
 import type { User } from "../core/types.js";
 import { publicConfig, publicUser } from "./public.js";
@@ -26,6 +27,7 @@ export function access(
   app: FastifyInstance,
   settings: ConfigService,
   auth: Accounts,
+  branding: Pick<BrandingService, "readTheme" | "readBanner">,
   production: boolean,
 ) {
   const cookie = production ? "__Host-nightwire" : "nightwire";
@@ -41,6 +43,31 @@ export function access(
     if (config.maintenance) throw new Fault(503, "Maintenance in progress");
     return config;
   };
+  app.get("/api/branding/banner", async (req, res) => {
+    const { revision } = z
+      .strictObject({
+        revision: z.string().regex(/^[A-Za-z0-9_-]{1,128}$/).optional(),
+      })
+      .parse(req.query);
+    const banner = await branding.readBanner();
+    if (!banner) throw new Fault(404, "Banner unavailable");
+    if (revision !== undefined && revision !== banner.revision)
+      throw new Fault(404, "Banner revision unavailable");
+    return res
+      .type("image/svg+xml; charset=utf-8")
+      .header("X-Content-Type-Options", "nosniff")
+      .header(
+        "Content-Security-Policy",
+        "default-src 'none'; script-src 'none'; style-src 'none'; img-src 'none'; connect-src 'none'; font-src 'none'; object-src 'none'; media-src 'none'; frame-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'; sandbox",
+      )
+      .header(
+        "Cache-Control",
+        revision === undefined
+          ? "no-store"
+          : "private, max-age=31536000, immutable",
+      )
+      .send(Buffer.from(banner.bytes));
+  });
   async function identify(req: FastifyRequest) {
     const token = req.cookies[cookie];
     if (!token) throw new Fault(401, "Sign in required");
@@ -54,7 +81,21 @@ export function access(
     return actor;
   }
   app.get("/api/home", async (req, res) => {
-    const config = publicConfig(await settings.read());
+    const [stored, themeResult, bannerResult] = await Promise.all([
+      settings.read(),
+      branding
+        .readTheme()
+        .then((theme) => ({ theme }))
+        .catch(() => ({ theme: null })),
+      branding
+        .readBanner()
+        .then((banner) => ({ banner }))
+        .catch(() => ({ banner: null })),
+    ]);
+    const config = publicConfig(stored, {
+      theme: themeResult.theme,
+      bannerRevision: bannerResult.banner?.revision ?? null,
+    });
     let user: User | null = null;
     if (!config.maintenance && req.cookies[cookie]) {
       try {

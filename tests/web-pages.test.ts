@@ -1,4 +1,3 @@
-import { createHash } from "node:crypto";
 import { createElement, isValidElement, type ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
@@ -20,6 +19,8 @@ const config: PublicConfig = {
   maintenance: false,
   maxMessageLength: 4000,
   maxUploadBytes: 1024,
+  theme: null,
+  bannerRevision: null,
 };
 const area = {
   id: "general",
@@ -118,28 +119,25 @@ function formData(values: Record<string, string>) {
 }
 
 describe("web banner", () => {
-  it("keeps the deterministic panorama artwork and accessible banner variants", () => {
+  it("uses decorative same-origin artwork and a wrapping name fallback", () => {
     const html = renderToStaticMarkup(
-      createElement(Banner, { name: "Nightwire BBS" }),
+      createElement(Banner, { name: "Nightwire BBS", revision: "rev-1" }),
     );
-    const panorama = html.match(
-      /<svg viewBox="0 0 320 128" shape-rendering="crispEdges">[\s\S]*?<\/svg>/,
-    )?.[0];
-    expect(panorama).toBeDefined();
-    expect(createHash("sha256").update(panorama!).digest("hex")).toBe(
-      "c0d4cac9af4d72ed528907be4391bfb2a1ba39390c9ce384f141d5add4d52c79",
+    expect(html).toContain(
+      '<img src="/api/branding/banner?revision=rev-1" alt="" aria-hidden="true"',
     );
-    expect(html).toContain("BULLETIN BOARD SYSTEM");
-    expect(html).toContain('aria-hidden="true"');
+    expect(html).not.toContain("<svg");
+    expect(html).not.toContain("BULLETIN BOARD SYSTEM");
 
-    const custom = renderToStaticMarkup(
+    const fallback = renderToStaticMarkup(
       createElement(Banner, { name: "Community Node" }),
     );
-    expect(custom).toContain("Community Node");
-    expect(custom).not.toContain("BULLETIN BOARD SYSTEM");
+    expect(fallback).toContain('<div class="banner-fallback"><h2>Community Node</h2>');
+    expect(fallback).not.toContain("<img");
+    const longName = "x".repeat(121);
     expect(
-      renderToStaticMarkup(createElement(Banner, { name: "x".repeat(41) })),
-    ).not.toContain(`<strong>${"x".repeat(41)}</strong>`);
+      renderToStaticMarkup(createElement(Banner, { name: longName })),
+    ).toContain(`<h2>${longName}</h2>`);
   });
 });
 

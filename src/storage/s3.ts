@@ -50,10 +50,13 @@ export class S3Store implements Store {
     };
   }
 
-  private async read(key: string) {
+  private async read(key: string, range?: string) {
     try {
       const response = await this.client.send(
-        new GetObjectCommand(this.location(key)),
+        new GetObjectCommand({
+          ...this.location(key),
+          ...(range ? { Range: range } : {}),
+        }),
       );
       if (!response.Body) throw new Error("Missing object body");
       return { body: response.Body, etag: response.ETag };
@@ -71,6 +74,82 @@ export class S3Store implements Store {
         value: JSON.parse(await object.body.transformToString()) as T,
         etag: revision(object.etag),
       };
+  }
+
+  async readBytes(key: string, maxBytes: number) {
+    checkedKey(key);
+    if (
+      !Number.isSafeInteger(maxBytes) ||
+      maxBytes < 0 ||
+      maxBytes >= Number.MAX_SAFE_INTEGER
+    )
+      throw new Error("Invalid read limit");
+    let object;
+    try {
+      object = await this.read(key, `bytes=0-${maxBytes}`);
+    } catch (error) {
+      const { name, $metadata } = error as {
+        name?: string;
+        $metadata?: { httpStatusCode?: number };
+      };
+      if (name !== "InvalidRange" && $metadata?.httpStatusCode !== 416)
+        throw error;
+      // An empty object cannot satisfy a byte range. Retry without Range and
+      // still stop the body after the first byte if it is not actually empty.
+      object = await this.read(key);
+    }
+    if (!object) return undefined;
+    const etag = revision(object.etag);
+    const body = object.body as unknown as AsyncIterable<Uint8Array> & {
+      destroy?: () => void;
+    };
+    const chunks: Uint8Array[] = [];
+    let size = 0;
+    try {
+      for await (const chunk of body) {
+        const remaining = maxBytes + 1 - size;
+        if (remaining <= 0) {
+          body.destroy?.();
+          return { kind: "too-large" as const, etag };
+        }
+        const take = Math.min(chunk.byteLength, remaining);
+        if (take) chunks.push(chunk.subarray(0, take));
+        size += take;
+        if (size > maxBytes) {
+          body.destroy?.();
+          return { kind: "too-large" as const, etag };
+        }
+      }
+    } catch (error) {
+      body.destroy?.();
+      throw error;
+    }
+    const bytes = new Uint8Array(size);
+    let offset = 0;
+    for (const chunk of chunks) {
+      bytes.set(chunk, offset);
+      offset += chunk.byteLength;
+    }
+    return { kind: "value" as const, bytes, etag };
+  }
+
+  async putBytes(
+    key: string,
+    bytes: Uint8Array,
+    contentType: "application/json" | "image/svg+xml",
+    etag?: string,
+  ) {
+    if (contentType !== "application/json" && contentType !== "image/svg+xml")
+      throw new Error("Invalid raw object content type");
+    const command = new PutObjectCommand({
+      ...this.location(key),
+      Body: Buffer.from(bytes),
+      ContentType: contentType,
+      ...(etag === undefined
+        ? { IfNoneMatch: "*" }
+        : { IfMatch: revision(etag) }),
+    });
+    return conditional(() => this.client.send(command), etag !== undefined);
   }
 
   async put<T>(key: string, value: T, etag?: string) {

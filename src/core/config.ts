@@ -10,11 +10,13 @@ const label = z
   .min(1)
   .max(120)
   .regex(/^\P{Cc}+$/u);
-const areaSchema = z.strictObject({
-  id: z.string().regex(/^[A-Za-z0-9_-]{1,128}$/),
+const areaDefinitionSchema = z.strictObject({
   name: label,
   description: z.string().max(500),
   order: z.int().nonnegative(),
+});
+const areaSchema = areaDefinitionSchema.extend({
+  id: z.string().regex(/^[A-Za-z0-9_-]{1,128}$/),
   archived: z.boolean().optional(),
 });
 const areas = z
@@ -52,6 +54,34 @@ const schema = z.strictObject({
   messageAreas: areas,
   fileAreas: areas,
 });
+const systemTemplateSchema = schema.extend({
+  messageAreas: z.array(areaDefinitionSchema),
+  fileAreas: z.array(areaDefinitionSchema),
+});
+
+/** Validate an ID-less bundled system template and give each area a new stable ID. */
+export function configFromTemplate(value: unknown): Config {
+  const result = systemTemplateSchema.safeParse(value);
+  if (!result.success)
+    throw new Fault(
+      400,
+      `Invalid system template: ${String(result.error.issues[0]?.path[0] ?? "schema")}`,
+    );
+  return validate(
+    {
+      ...result.data,
+      messageAreas: result.data.messageAreas.map((area) => ({
+        ...area,
+        id: randomUUID(),
+      })),
+      fileAreas: result.data.fileAreas.map((area) => ({
+        ...area,
+        id: randomUUID(),
+      })),
+    },
+    false,
+  );
+}
 
 function validate(value: unknown, stored: boolean): Config {
   const result = schema.safeParse(value);
@@ -155,24 +185,37 @@ function defaults(): Config {
 export class ConfigService {
   constructor(private readonly store: Store) {}
 
-  async init(): Promise<void> {
+  async init(initial?: Config): Promise<boolean> {
     const existing = await this.store.get(key);
     if (existing) {
       validate(existing.value, true);
-      return;
+      return false;
     }
     // A missing config in an occupied prefix may indicate a damaged installation.
     for await (const item of this.store.list("")) {
       if (item.key === key || (await this.store.get(key))) {
         await this.read();
-        return;
+        return false;
       }
       throw new Fault(
         409,
         "Prefix is not empty; restore the configuration or choose a new prefix",
       );
     }
-    if (!(await this.store.put(key, defaults()))) await this.read();
+
+    const candidate = validate(initial ?? defaults(), false);
+    try {
+      if (await this.store.put(key, candidate)) return true;
+    } catch (error) {
+      // A transport error may have happened after the conditional create committed.
+      const winner = await this.store.get<unknown>(key).catch(() => undefined);
+      if (!winner) throw error;
+      const stored = validate(winner.value, true);
+      if (JSON.stringify(stored) === JSON.stringify(candidate)) return true;
+      return false;
+    }
+    await this.read();
+    return false;
   }
 
   private async snapshot() {
