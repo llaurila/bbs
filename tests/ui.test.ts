@@ -75,6 +75,10 @@ it.skipIf(process.env.BBS_UI !== "1").each([
         await page.screenshot({
           path: resolve(process.env.BBS_UI_SHOTS, `nightwire-${name}.png`),
         });
+      await key("a");
+      await expectPage("About");
+      await key("q");
+      await expectPage("System access");
       await key("Shift+r");
       await expectPage("System access");
       await key("ArrowDown");

@@ -75,35 +75,37 @@ function panorama() {
   for (let i = 0; i < 35; i++)
     rect(roll(320), 88 + roll(13), 3 + roll(20), 1, "#272264");
   const base = 113;
-  for (const depth of [0, 1, 2]) {
-    layers.push({});
-    const ink = ["#362579", "#201b57", "#080c27"][depth]!;
-    const rim = ["#6543be", "#6855df", "#2285a6"][depth]!;
-    for (let x = -4; x < 320;) {
-      const width = 6 + roll(9) + depth * 2;
-      const h =
-        6 +
-        roll(22 - depth * 5) +
-        Math.round((14 * Math.abs(x - 160)) / 160) -
-        depth * 4;
-      const y = base - h;
-      rect(x, y, width, h, ink);
-      rect(x, y, width, 1, rim);
-      rect(x, y, 1, h, rim);
-      if (roll(3) === 0) {
-        rect(x + 2, y - 2, width - 4, 2, ink);
-        rect(x + 4, y - 6, 1, 5, rim);
-        rect(x + 4, y - 7, 1, 1, "#ff8097");
-      }
-      for (let i = x + 2; i < x + width - 1; i += 3)
-        for (let j = y + 2; j < base - 1; j += 3) {
-          if (roll(4) === 0)
-            rect(i, j, 2, 1, roll(6) === 0 ? gold : roll(3) ? rim : ice);
+  function drawCityDepths() {
+    for (const depth of [0, 1, 2]) {
+      layers.push({});
+      const ink = ["#362579", "#201b57", "#080c27"][depth]!;
+      const rim = ["#6543be", "#6855df", "#2285a6"][depth]!;
+      for (let x = -4; x < 320;) {
+        const width = 6 + roll(9) + depth * 2;
+        const h =
+          6 +
+          roll(22 - depth * 5) +
+          Math.round((14 * Math.abs(x - 160)) / 160) -
+          depth * 4;
+        const y = base - h;
+        rect(x, y, width, h, ink);
+        rect(x, y, width, 1, rim);
+        rect(x, y, 1, h, rim);
+        if (roll(3) === 0) {
+          rect(x + 2, y - 2, width - 4, 2, ink);
+          rect(x + 4, y - 6, 1, 5, rim);
+          rect(x + 4, y - 7, 1, 1, "#ff8097");
         }
-      x += width + roll(3);
+        for (let i = x + 2; i < x + width - 1; i += 3)
+          for (let j = y + 2; j < base - 1; j += 3) {
+            if (roll(4) === 0)
+              rect(i, j, 2, 1, roll(6) === 0 ? gold : roll(3) ? rim : ice);
+          }
+        x += width + roll(3);
+      }
     }
   }
-  // Beacon, lattice mast, and stepped radio waves.
+  drawCityDepths();
   layers.push({});
   for (let y = 0; y < 42; y++) {
     const w = Math.floor(y / 5);

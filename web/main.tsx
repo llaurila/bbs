@@ -16,7 +16,10 @@ import { systemPage } from "./system-pages.js";
 import {
   filesPath,
   path,
+  type AreaScreen,
+  type FileScreen,
   type Index,
+  type MessageScreen,
   type Overview,
   type PageContext,
   type Screen,
@@ -39,6 +42,45 @@ function Clock({ zone }: { zone: string }) {
       })}
     </time>
   );
+}
+
+function renderScreen(ctx: PageContext, screen: Screen): ReactNode {
+  switch (screen.title) {
+    case "Welcome":
+    case "Goodbye":
+    case "Register":
+    case "User settings":
+    case "Change password":
+    case "About":
+    case "Maintenance":
+    case "Sign in":
+    case "Main menu":
+      return systemPage(ctx, screen);
+    default:
+      return renderContentScreen(ctx, screen);
+  }
+}
+
+function renderContentScreen(
+  ctx: PageContext,
+  screen: AreaScreen | MessageScreen | FileScreen,
+): ReactNode {
+  switch (screen.title) {
+    case "Message boards":
+    case "New messages":
+    case "File areas":
+      return areaPage(ctx, screen);
+    case "Message list":
+    case "Reader":
+    case "Go to message":
+    case "New message":
+    case "Reply":
+      return messagePage(ctx, screen);
+    case "Files":
+    case "File details":
+    case "Upload file":
+      return filePage(ctx, screen);
+  }
 }
 
 function App() {
@@ -255,32 +297,7 @@ function App() {
       about,
       previous,
     };
-    switch (screen.title) {
-      case "Welcome":
-      case "Goodbye":
-      case "Register":
-      case "User settings":
-      case "Change password":
-      case "About":
-      case "Maintenance":
-      case "Sign in":
-      case "Main menu":
-        return systemPage(ctx, screen);
-      case "Message boards":
-      case "New messages":
-      case "File areas":
-        return areaPage(ctx, screen);
-      case "Message list":
-      case "Reader":
-      case "Go to message":
-      case "New message":
-      case "Reply":
-        return messagePage(ctx, screen);
-      case "Files":
-      case "File details":
-      case "Upload file":
-        return filePage(ctx, screen);
-    }
+    return renderScreen(ctx, screen);
   }
   const initial = title === "Welcome" && config;
   return (

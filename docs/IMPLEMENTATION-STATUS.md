@@ -14,3 +14,9 @@ Node 24.24 / pnpm 10.34.10. Local validation uses isolated storage, not AWS.
 
 ## Ownership
 Coordinator: contracts, tooling, HTTP integration, gates. Isolated worktrees: storage → sysop bootstrap → auth → messages and files → sysop commands → terminal UI → QA → delivery. Independent review at each gate.
+
+## Complexity refactor
+- Baseline: four frontend functions exceed the new ESLint limit; the user-owned ESLint configuration is unchanged.
+- Before refactoring: characterization tests passed (7 unit tests and 2 desktop/mobile browser tests); implementation files were unchanged.
+- Refactors complete in banner, message-page, system-page and dispatch code; interfaces and configuration unchanged.
+- Node 24.24: preflight passed (73 tests passed, 4 opt-in skipped); separate desktop/mobile browser tests passed (2). Independent diff review found no issues.

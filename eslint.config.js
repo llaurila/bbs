@@ -1,7 +1,12 @@
 import ts from "typescript-eslint";
 export default ts.config(
   ...ts.configs.recommended,
-  { rules: { "max-lines": ["error", 499] } },
+  {
+    rules: {
+      "max-lines": ["error", 499],
+      complexity: ["error", 20],
+    },
+  },
   {
     files: ["src/core/**/*.ts"],
     rules: {
