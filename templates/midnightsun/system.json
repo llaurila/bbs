@@ -1,0 +1,60 @@
+{
+  "version": 1,
+  "name": "Midnight Sun BBS",
+  "description": "Where the sun never sets and the modem never sleeps.",
+  "sysop": "SysOp",
+  "welcome": "Welcome to Midnight Sun BBS.",
+  "motd": "Pull up a chair on The Jetty and tell us where you’re calling from.",
+  "timezone": "Europe/Helsinki",
+  "registration": true,
+  "maintenance": false,
+  "maxMessageLength": 10000,
+  "maxUploadBytes": 10485760,
+  "sessionHours": 24,
+  "allowedExtensions": [],
+  "blockedExtensions": [],
+  "messageAreas": [
+    {
+      "name": "The Jetty",
+      "description": "General discussion and introductions",
+      "order": 1
+    },
+    {
+      "name": "The Sauna",
+      "description": "Heated debates",
+      "order": 2
+    },
+    {
+      "name": "The Workshop",
+      "description": "Programming and hardware",
+      "order": 3
+    },
+    {
+      "name": "The Scene",
+      "description": "Demos, trackers and pixel art",
+      "order": 4
+    }
+  ],
+  "fileAreas": [
+    {
+      "name": "Demos & Intros",
+      "description": "Demos, intros and party releases",
+      "order": 1
+    },
+    {
+      "name": "MOD Music",
+      "description": "Tracker modules and sample packs",
+      "order": 2
+    },
+    {
+      "name": "Utilities",
+      "description": "Tools for coders, musicians and artists",
+      "order": 3
+    },
+    {
+      "name": "Graphics",
+      "description": "Pixel art, fonts and palettes",
+      "order": 4
+    }
+  ]
+}

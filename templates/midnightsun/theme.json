@@ -1,0 +1,23 @@
+{
+  "version": 1,
+  "colors": {
+    "background": "#FFF3D6",
+    "surface": "#FFFAEC",
+    "text": "#20382F",
+    "border": "#748568",
+    "primary": "#197B5C",
+    "hotkey": "#A13704",
+    "bar": "#062522",
+    "barText": "#FFF2BE",
+    "footerText": "#F1E6BE",
+    "bright": "#112D27",
+    "success": "#A7E5A0",
+    "greeting": "#164C46",
+    "action": "#174439",
+    "highlight": "#F5D487",
+    "muted": "#616B56",
+    "input": "#FFFFFA",
+    "separator": "#9F9C75",
+    "error": "#A32232"
+  }
+}
