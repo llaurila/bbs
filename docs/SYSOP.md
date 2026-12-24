@@ -6,8 +6,10 @@ Build with `pnpm build`, then run `pnpm bbs --help` or `node dist/cli/main.js --
 
 Set `AWS_REGION`, `BBS_S3_BUCKET` and preferably a dedicated `BBS_S3_PREFIX` using the same values as the server. Use standard AWS credentials or a role. See [adapter requirements](ADAPTER.md) for IAM, private bucket and endpoint details. Use an existing empty, dedicated prefix without other writers for first setup. Init does not create a bucket.
 
+Templates can live outside the repository. For example, use `pnpm bbs init --template "$HOME/My Board"`. In Docker, mount the directory read-only and pass its path inside the container.
+
 ```sh
-pnpm bbs init
+pnpm bbs init --template ./templates/midnightsun
 pnpm bbs config show
 pnpm bbs config get registration
 pnpm bbs config set registration false
@@ -18,7 +20,7 @@ pnpm bbs welcome edit 'Welcome to our board!'
 pnpm bbs motd edit
 ```
 
-Init validates the bundled Nightwire system, theme and artwork templates before writing. `templates/nightwire/system.json` is the authoritative source of new-installation settings and example areas. The CLI loads it and conditionally creates `config/system.json` first, assigning fresh immutable IDs to its areas; the core validates and persists the resulting configuration without reading local files. The running server reads configuration from S3, not from the template. Only the invocation that confirms it created the system record seeds theme and artwork, create-only; successful assets are never rolled back. If an asset seed is missing or uncertain, init exits non-zero and prints recovery commands. Repeating init on a valid installation is read-only and reports missing assets rather than restoring them. A nonempty prefix missing its settings or an invalid schema stops initialization. Do not delete the settings to reset the system: area IDs connect content to its messages and files. Enable versioning, back up the entire prefix and restore consistent versions with writers stopped; verify with `config show` before restart.
+`--template` is required on every init. Supply an absolute path or a directory relative to the working directory. Init validates `system.json`, `theme.json` and `banner.svg` from that directory before writing. `system.json` defines the initial settings and example areas. The CLI loads it and conditionally creates `config/system.json` first, assigning fresh immutable IDs to its areas; the core validates and persists the resulting configuration without reading local files. The running server reads configuration from S3, not from the template. Only the invocation that confirms it created the system record seeds theme and artwork, create-only; successful assets are never rolled back. If an asset seed is missing or uncertain, init exits non-zero and prints recovery commands. Repeating init on a valid installation is read-only and reports missing assets rather than restoring them. A nonempty prefix missing its settings or an invalid schema stops initialization. Do not delete the settings to reset the system: area IDs connect content to its messages and files. Enable versioning, back up the entire prefix and restore consistent versions with writers stopped; verify with `config show` before restart.
 
 ## Site branding
 
@@ -29,7 +31,7 @@ pnpm bbs banner import ./templates/nightwire/banner.svg
 
 These independent commands work without the HTTP server and require an initialized, valid installation. After upgrading an existing BBS prefix, run the two commands above to apply the bundled appearance. Customize by editing local copies and importing them; imports validate the complete bounded input before publication and change only that one asset. A concurrent change is reported as a conflict; inspect the current installation and rerun explicitly to retry. Invalid files do not replace the published asset. Never paste asset contents into support logs.
 
-The built CLI locates bundled templates relative to its own install location, not the current directory. For container or relocated CLI packages, ship the directory `dist/templates/nightwire/` at the path expected alongside `dist/cli/program.js` (`../templates/nightwire` from that file). Init recovery messages print shell-quoted absolute `node <cli> <asset> import <template>` commands, so they also work outside the repository and from the runtime image. The CLI needs local filesystem access for templates and import paths; the server does not.
+The build and container include `dist/templates/midnightsun/` and `dist/templates/nightwire/`. For example, run `node dist/cli/main.js init --template ./dist/templates/nightwire` from the application root. Init recovery messages print shell-quoted absolute `node <cli> <asset> import <template>` commands, so they also work outside the repository and from the runtime image. The CLI needs local filesystem access for templates and import paths; the server does not.
 
 Theme JSON is version 1 with exactly the documented `colors` keys and `#RRGGBB` values (maximum 8 KiB). Check text, focus, disabled and error contrast in every screen after import; preserve clear visible focus. Banner artwork is UTF-8 static SVG up to 512 KiB with a positive finite viewBox. Supported artwork uses basic shapes, text, paths, groups, transforms and local gradients. Scripts, event handlers, animation, stylesheets, arbitrary font-family values, style attributes, embedded HTML, DTD/entities and external or data URL references are rejected. Only the validator's fixed font-family allowlist (including `monospace`) and supported text metrics are accepted. Prompt for compatible artwork: “Create a static SVG banner, 320×128 viewBox, using only paths, groups, basic shapes, local gradients and allowlisted static text metrics (use `font-family=\"monospace\"` if needed). No CSS, style attributes, scripts, animation, external/data URLs, embedded HTML, DTDs or entities. Keep all content inside the viewBox and use crisp pixel edges.”
 

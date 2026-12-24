@@ -11,7 +11,7 @@
     "lint": "eslint 'src/**/*.ts' 'tests/**/*.ts' 'web/**/*.{ts,tsx}' --no-error-on-unmatched-pattern --max-warnings 0",
     "typecheck": "tsc --noEmit",
     "test": "vitest run --maxWorkers=4 --testTimeout=15000",
-    "build": "tsc -p tsconfig.build.json && mkdir -p dist/templates && cp -R templates/nightwire dist/templates/ && vite build web --outDir ../dist/public --emptyOutDir",
+    "build": "tsc -p tsconfig.build.json && mkdir -p dist/templates && cp -R templates/nightwire templates/midnightsun dist/templates/ && vite build web --outDir ../dist/public --emptyOutDir",
     "preflight": "pnpm lint && pnpm typecheck && pnpm build && pnpm test",
     "start": "node dist/server/main.js",
     "bbs": "node dist/cli/main.js"

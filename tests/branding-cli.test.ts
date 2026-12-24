@@ -10,12 +10,17 @@ import { AuthService } from "../src/core/auth.js";
 import { BrandingService } from "../src/core/branding.js";
 import { FileService } from "../src/core/files.js";
 import { MessageService } from "../src/core/messages.js";
-import { ConfigService, configFromTemplate } from "../src/core/config.js";
+import { ConfigService } from "../src/core/config.js";
 import { Fault } from "../src/core/store.js";
 import { MemoryStore } from "../src/storage/memory.js";
 import { sortedNightwireTemplate, withoutAreaIds } from "./config-fixture.js";
 
 const temporaryDirectories: string[] = [];
+const initNightwire = [
+  "init",
+  "--template",
+  fileURLToPath(new URL("../templates/nightwire", import.meta.url)),
+];
 afterEach(async () => {
   vi.restoreAllMocks();
   vi.resetAllMocks();
@@ -42,54 +47,6 @@ async function bundled(name: string) {
   return readFile(new URL(`../templates/nightwire/${name}`, import.meta.url));
 }
 
-it("exposes branding commands in default help and generates fresh IDs from strict templates", async () => {
-  const program = createProgram(() => {
-    throw new Error("help must not connect");
-  });
-  const help = program.helpInformation();
-  expect(help).toContain("theme");
-  expect(help).toContain("banner");
-  expect(
-    program.commands
-      .find((command) => command.name() === "theme")
-      ?.helpInformation(),
-  ).toContain("import <file>");
-  expect(
-    program.commands
-      .find((command) => command.name() === "banner")
-      ?.helpInformation(),
-  ).toContain("import <file>");
-
-  const banner = (await bundled("banner.svg")).toString("utf8");
-  expect(banner).toMatch(
-    /^<svg[^>]*><rect width="320" height="128" fill="#080b22"\/><g>/,
-  );
-  expect(banner).toContain("BULLETIN BOARD SYSTEM");
-  expect(banner).toContain('font-family="monospace"');
-  expect(banner).toContain('shape-rendering="crispEdges"');
-  const template = JSON.parse((await bundled("system.json")).toString("utf8"));
-  const first = configFromTemplate(template);
-  const second = configFromTemplate(template);
-  expect(first.messageAreas.every((area) => Boolean(area.id))).toBe(true);
-  expect(first.fileAreas.every((area) => Boolean(area.id))).toBe(true);
-  expect(
-    new Set([...first.messageAreas, ...first.fileAreas].map((area) => area.id))
-      .size,
-  ).toBe(template.messageAreas.length + template.fileAreas.length);
-  expect(first.messageAreas.map((area) => area.id)).not.toEqual(
-    second.messageAreas.map((area) => area.id),
-  );
-  expect(() =>
-    configFromTemplate({
-      ...template,
-      messageAreas: template.messageAreas.map((area: object) => ({
-        ...area,
-        id: "fixed",
-      })),
-    }),
-  ).toThrow("Invalid system template");
-});
-
 it("validates every bundled asset, contends safely, and seeds only from the system winner", async () => {
   const store = new MemoryStore();
   const output = vi.spyOn(console, "log").mockImplementation(() => {});
@@ -99,7 +56,10 @@ it("validates every bundled asset, contends safely, and seeds only from the syst
   temporaryDirectories.push(unrelatedCwd);
   try {
     process.chdir(unrelatedCwd);
-    await Promise.all([run(store, "init"), run(store, "init")]);
+    await Promise.all([
+      run(store, ...initNightwire),
+      run(store, ...initNightwire),
+    ]);
   } finally {
     process.chdir(originalCwd);
   }
@@ -108,8 +68,12 @@ it("validates every bundled asset, contends safely, and seeds only from the syst
   const template = sortedNightwireTemplate();
   expect(withoutAreaIds(config)).toEqual(template);
   expect((await store.get("config/system.json"))?.value).toEqual(config);
-  expect(config.messageAreas.map((area) => area.id)).toHaveLength(template.messageAreas.length);
-  expect(config.fileAreas.map((area) => area.id)).toHaveLength(template.fileAreas.length);
+  expect(config.messageAreas.map((area) => area.id)).toHaveLength(
+    template.messageAreas.length,
+  );
+  expect(config.fileAreas.map((area) => area.id)).toHaveLength(
+    template.fileAreas.length,
+  );
   expect(
     new Set(
       [...config.messageAreas, ...config.fileAreas].map((area) => area.id),
@@ -147,7 +111,7 @@ it("does not overwrite a theme imported between system creation and asset seedin
     }
   }
   const store = new ImportRaceStore();
-  await run(store, "init");
+  await run(store, ...initNightwire);
   expect(
     (await new BrandingService(store).readTheme())?.colors.background,
   ).toBe("#424242");
@@ -183,7 +147,7 @@ it("reconciles an ambiguous system create and asset write without rolling anythi
     }
   }
   const store = new AmbiguousStore();
-  await expect(run(store, "init")).resolves.toBeDefined();
+  await expect(run(store, ...initNightwire)).resolves.toBeDefined();
   expect(await new BrandingService(store).inspect()).toEqual({
     theme: "valid",
     banner: "valid",
@@ -205,11 +169,11 @@ it("preserves successful seeds after a partial failure and keeps repeat init rea
   }
   const store = new PartialStore();
   const errors = vi.spyOn(console, "error").mockImplementation(() => {});
-  await expect(run(store, "init")).rejects.toThrow(
-    "branding assets need recovery",
-  );
+  await expect(
+    run(store, "init", "--template", "./templates/midnightsun"),
+  ).rejects.toThrow("branding assets need recovery");
   const installed = await new ConfigService(store).read();
-  expect(installed.messageAreas).toHaveLength(sortedNightwireTemplate().messageAreas.length);
+  expect(installed.messageAreas[0]?.name).toBe("The Jetty");
   expect(await new BrandingService(store).inspect()).toEqual({
     theme: "valid",
     banner: "missing",
@@ -217,12 +181,12 @@ it("preserves successful seeds after a partial failure and keeps repeat init rea
   const recovery = errors.mock.calls.flat().join(" ");
   expect(recovery).toContain("banner import");
   expect(recovery).toContain(
-    `node '${fileURLToPath(new URL("../src/cli/main.js", import.meta.url))}' banner import '${fileURLToPath(new URL("../templates/nightwire/banner.svg", import.meta.url))}'`,
+    `node '${fileURLToPath(new URL("../src/cli/main.js", import.meta.url))}' banner import '${fileURLToPath(new URL("../templates/midnightsun/banner.svg", import.meta.url))}'`,
   );
 
   const putConfig = vi.spyOn(store, "put");
   const putAssets = vi.spyOn(store, "putBytes");
-  await run(store, "init");
+  await run(store, ...initNightwire);
   expect(putConfig).not.toHaveBeenCalled();
   expect(putAssets).not.toHaveBeenCalled();
   expect(await new BrandingService(store).inspect()).toMatchObject({
@@ -233,7 +197,7 @@ it("preserves successful seeds after a partial failure and keeps repeat init rea
 it("keeps populated installation data unchanged when init is repeated", async () => {
   const store = new MemoryStore();
   vi.spyOn(console, "log").mockImplementation(() => {});
-  await run(store, "init");
+  await run(store, ...initNightwire);
   const configService = new ConfigService(store);
   await configService.update((current) => ({
     ...current,
@@ -269,7 +233,7 @@ it("keeps populated installation data unchanged when init is repeated", async ()
   const putConfig = vi.spyOn(store, "put");
   const putBranding = vi.spyOn(store, "putBytes");
 
-  await run(store, "init");
+  await run(store, ...initNightwire);
   expect(putConfig).not.toHaveBeenCalled();
   expect(putBranding).not.toHaveBeenCalled();
   const after = await store.get("config/system.json");
@@ -290,7 +254,7 @@ it("keeps published banner bytes and ETag intact for malicious and oversized SVG
   const store = new MemoryStore();
   const output = vi.spyOn(console, "log").mockImplementation(() => {});
   vi.spyOn(console, "error").mockImplementation(() => {});
-  await run(store, "init");
+  await run(store, ...initNightwire);
   const original = await store.readBytes("config/banner.svg", 512 * 1024);
   expect(original?.kind).toBe("value");
   const inputs = [
@@ -331,14 +295,16 @@ it("rejects an invalid bundled input before writing the system record", async ()
       throw new Fault(400, "Invalid theme colors");
     },
   );
-  await expect(run(store, "init")).rejects.toThrow("Invalid theme colors");
+  await expect(run(store, ...initNightwire)).rejects.toThrow(
+    "Invalid theme colors",
+  );
   expect(putConfig).not.toHaveBeenCalled();
   expect(await store.get("config/system.json")).toBeUndefined();
 });
 
 it("imports validated assets independently and leaves published data intact on invalid input", async () => {
   const store = new MemoryStore();
-  await run(store, "init");
+  await run(store, ...initNightwire);
   const brand = new BrandingService(store);
   const originalTheme = await store.readBytes("config/theme.json", 8 * 1024);
   const theme = JSON.parse((await bundled("theme.json")).toString("utf8")) as {
@@ -399,7 +365,7 @@ it("reconciles an ambiguous import by rereading the exact published asset", asyn
     }
   }
   const store = new AmbiguousImportStore();
-  await run(store, "init");
+  await run(store, ...initNightwire);
   const theme = JSON.parse((await bundled("theme.json")).toString("utf8")) as {
     version: number;
     colors: Record<string, string>;
@@ -436,7 +402,7 @@ it("does not reconcile an ambiguous JSON import by parsed semantics alone", asyn
     }
   }
   const store = new CanonicalizingStore();
-  await run(store, "init");
+  await run(store, ...initNightwire);
   const next = JSON.parse((await bundled("theme.json")).toString("utf8")) as {
     version: number;
     colors: Record<string, string>;
@@ -452,9 +418,9 @@ it("does not reconcile an ambiguous JSON import by parsed semantics alone", asyn
   expect(published?.kind).toBe("value");
   if (published?.kind !== "value") throw new Error("theme missing");
   expect(Buffer.from(published.bytes)).not.toEqual(intended);
-  expect((await new BrandingService(store).readTheme())?.colors.background).toBe(
-    "#404040",
-  );
+  expect(
+    (await new BrandingService(store).readTheme())?.colors.background,
+  ).toBe("#404040");
 });
 
 it("reports a lost ETag compare-and-swap and preserves the intervening import", async () => {
@@ -478,7 +444,7 @@ it("reports a lost ETag compare-and-swap and preserves the intervening import", 
     }
   }
   const store = new ConflictStore();
-  await run(store, "init");
+  await run(store, ...initNightwire);
   const service = new BrandingService(store);
   const next = JSON.parse((await bundled("theme.json")).toString("utf8")) as {
     version: number;

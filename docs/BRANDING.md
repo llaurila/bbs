@@ -4,7 +4,7 @@ This supplement to [the BBS specification](SPECIFICATION.md) defines the next im
 
 ## What the visitor sees
 
-A new board should look like the current Nightwire BBS. Preserve the skyline, tower, striped lettering, shadow, subtitle, colours and spacing. Use the existing welcome screen and `docs/welcome.png` as visual references. Capture a baseline before replacing the renderer.
+A new board using the Nightwire template should look like the current Nightwire BBS. Preserve the skyline, tower, striped lettering, shadow, subtitle, colours and spacing. Use the existing welcome screen and `docs/welcome.png` as visual references. Capture a baseline before replacing the renderer.
 
 - Export both layers of `web/banner.tsx` into one self-contained static SVG with a 320 × 128 viewBox. Preserve crisp pixel edges. Convert lettering to paths where necessary for consistent rendering. Remove the Nightwire generator from the runtime.
 - The SVG is the complete artwork. Display it on the welcome screen at the available width, preserve its aspect ratio and never crop or overlay text. Recommend 5:2 for custom art. Keep the configured name accessible as real text in the header and treat the adjacent image as decorative.
@@ -21,7 +21,7 @@ Paths in S3 are relative to the configured private prefix. Use fixed keys to avo
 | `templates/nightwire/theme.json`  | `config/theme.json`  | One site-wide palette                             |
 | `templates/nightwire/banner.svg`  | `config/banner.svg`  | Complete welcome artwork                          |
 
-Ship the template with the built CLI and container. Resolve it independently of the working directory. Only the CLI reads local template files. The server and browser must work without them. Keep filesystem access outside core. Generate fresh immutable area IDs during initialisation, omitting IDs from the template area definitions. Validate the resulting system record with the existing schema.
+Ship Nightwire (shown above) and Midnight Sun with the built CLI and container. Require `bbs init --template <directory>` and resolve relative paths from the working directory. Only the CLI reads local template files. The server and browser must work without them. Keep filesystem access outside core. Generate fresh immutable area IDs during initialisation, omitting IDs from the template area definitions. Validate the resulting system record with the existing schema.
 
 1. Validate all three inputs before writing. Retain the existing refusal to initialise an occupied prefix with missing or invalid settings.
 2. On an empty prefix, create the system record conditionally first. Only the winning creator may seed the other two keys, each with create-if-absent semantics. A concurrent import must never be overwritten by init.
@@ -100,4 +100,4 @@ Each server process caches branding independently for 30 seconds and refreshes o
 4. In a browser, change only the name, only the palette and only the artwork. Verify independent updates, no overlay, no stale image, no lost input and unchanged keyboard flows. Test missing assets separately and together.
 5. Update CONTRACTS, STORAGE, SYSOP, SECURITY and delivery documentation alongside implementation. Record the gate in IMPLEMENTATION-STATUS. Run focused tests and `pnpm preflight`. Use isolated local storage only.
 
-The coordinator should agree on service and wire types before dividing work across template and CLI, validation and storage, HTTP delivery, and UI. Keep the scope to one bundled template, one palette and one static SVG per installation. Custom template selection, other image formats, ANSI rendering, executable extensions, web administration and per-user themes are deferred.
+The coordinator should agree on service and wire types before dividing work across template and CLI, validation and storage, HTTP delivery, and UI. Keep the scope to one selected template, one palette and one static SVG per installation. Other image formats, ANSI rendering, executable extensions, web administration and per-user themes are deferred.

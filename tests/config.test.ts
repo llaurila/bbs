@@ -196,7 +196,7 @@ describe("configuration", () => {
   it("supports typed CLI settings, text edits, get and show", async () => {
     const { run, config } = fixture();
     const log = vi.spyOn(console, "log").mockImplementation(() => {});
-    await run("init");
+    await run("init", "--template", "./templates/nightwire");
     await run("welcome", "edit", "Hello\nthere");
     await run("motd", "edit", "News");
     for (const [key, value] of Object.entries({

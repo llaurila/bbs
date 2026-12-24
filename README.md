@@ -29,7 +29,7 @@ In a fresh development shell without an AWS profile or production credentials:
 export AWS_ACCESS_KEY_ID=testing AWS_SECRET_ACCESS_KEY=testing AWS_REGION=us-east-1
 export BBS_S3_ENDPOINT=http://127.0.0.1:18903 BBS_S3_BUCKET=bbs-local
 /tmp/bbs-moto/bin/python -c 'import boto3,os; boto3.client("s3", endpoint_url=os.environ["BBS_S3_ENDPOINT"]).create_bucket(Bucket=os.environ["BBS_S3_BUCKET"])'
-pnpm bbs init
+pnpm bbs init --template ./templates/midnightsun
 pnpm bbs config show
 pnpm start
 ```
@@ -64,14 +64,14 @@ Ordinary tests use memory or loopback, not AWS. With Moto and the bucket above, 
 
 ```sh
 export NODE_ENV=production AWS_REGION=us-east-1 BBS_S3_BUCKET=example-bbs-private
-node dist/cli/main.js init
+node dist/cli/main.js init --template ./dist/templates/midnightsun
 node dist/cli/main.js config show
 node dist/server/main.js
 ```
 
 `init` creates settings and sample areas, not the bucket or an admin account. Repeating it does not overwrite an installation. **Registration starts open.** To close it before launch, run `node dist/cli/main.js config set registration false`. Settings live in S3 and take effect on the next service read. Visible tabs refresh display settings every minute; re-enter areas to refresh their lists. See the [SysOp manual](docs/SYSOP.md) for user management, moderation, area archival and maintenance. Run `node dist/cli/main.js --help` independently of the server; use an interactive terminal for password prompts.
 
-Fresh installations load the bundled Nightwire palette and complete SVG welcome artwork. The built CLI and container package them at `dist/templates/bbs/`; the commands resolve those assets independently of the current directory. Existing installations are not changed by upgrades: from the repository root, an operator may explicitly import missing defaults with `pnpm bbs theme import ./templates/bbs/theme.json` and `pnpm bbs banner import ./templates/bbs/banner.svg`. The configured board name is separate from the artwork, so changing it does not edit the lettering in the image. See [installation branding](docs/BRANDING.md) for customisation and SVG compatibility.
+`init` requires `--template <directory>` with no default. Choose `./templates/midnightsun`, `./templates/nightwire` or your own directory containing `system.json`, `theme.json` and `banner.svg`. The build and container include both examples under `dist/templates/`. Existing installations are not changed by upgrades: from the repository root, an operator may explicitly import missing defaults with `pnpm bbs theme import ./templates/midnightsun/theme.json` and `pnpm bbs banner import ./templates/midnightsun/banner.svg`. The configured board name is separate from the artwork, so changing it does not edit the lettering in the image. See [installation branding](docs/BRANDING.md) for customisation and SVG compatibility.
 
 ### Docker alternative
 
@@ -79,7 +79,7 @@ Use the same image for one-off administration and the long-running server. Examp
 
 ```sh
 docker build -t bbs:local .
-docker run --rm --read-only -e AWS_REGION -e BBS_S3_BUCKET bbs:local node dist/cli/main.js init
+docker run --rm --read-only -e AWS_REGION -e BBS_S3_BUCKET bbs:local node dist/cli/main.js init --template ./dist/templates/midnightsun
 docker run --rm --read-only -e AWS_REGION -e BBS_S3_BUCKET bbs:local node dist/cli/main.js config show
 docker run -d --name bbs --read-only --stop-timeout 330 \
   -p 127.0.0.1:3000:3000 -e AWS_REGION -e BBS_S3_BUCKET bbs:local

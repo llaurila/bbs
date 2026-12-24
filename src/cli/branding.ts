@@ -1,4 +1,5 @@
-import { access, open } from "node:fs/promises";
+import { open } from "node:fs/promises";
+import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { Command } from "commander";
 import { BrandingService } from "../core/branding.js";
@@ -28,36 +29,21 @@ async function readBoundedFile(path: string, maximum: number): Promise<Buffer> {
   }
 }
 
-function bundledTemplatePaths(name: string) {
-  return [
-    fileURLToPath(new URL(`../templates/nightwire/${name}`, import.meta.url)),
-    fileURLToPath(
-      new URL(`../../templates/nightwire/${name}`, import.meta.url),
-    ),
-  ];
-}
-
-async function resolveBundledTemplate(name: string) {
-  for (const path of bundledTemplatePaths(name)) {
-    try {
-      await access(path);
-      return path;
-    } catch (error) {
-      if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
-    }
+async function readTemplate(directory: string, name: string, maximum: number) {
+  try {
+    return await readBoundedFile(join(directory, name), maximum);
+  } catch (error) {
+    if (error instanceof Fault) throw error;
+    throw new Fault(400, `Cannot read ${name} in the --template directory`);
   }
-  throw new Fault(500, `Bundled template not found: ${name}`);
-}
-
-async function readBundledTemplate(name: string, maximum: number) {
-  return readBoundedFile(await resolveBundledTemplate(name), maximum);
 }
 
 function shellQuote(path: string) {
   return `'${path.replaceAll("'", "'\\''")}'`;
 }
 
-async function reportRecovery(
+function reportRecovery(
+  directory: string,
   status: Awaited<ReturnType<BrandingService["inspect"]>>,
 ) {
   const cli = shellQuote(fileURLToPath(new URL("./main.js", import.meta.url)));
@@ -66,9 +52,7 @@ async function reportRecovery(
     ["banner", status.banner, "banner.svg"],
   ] as const) {
     if (state === "valid") continue;
-    const path = await resolveBundledTemplate(filename).catch(
-      () => bundledTemplatePaths(filename)[0]!,
-    );
+    const path = join(directory, filename);
     console.error(
       `Branding ${asset} unavailable; recover with: node ${cli} ${asset} import ${shellQuote(path)}`,
     );
@@ -87,34 +71,41 @@ async function importBranding(
 export function registerBrandingCommands(root: Command, connect: () => Store) {
   root
     .command("init")
-    .description("Initialize an empty prefix with bundled defaults")
-    .action(async () => {
-      const store = connect();
-      const branding = new BrandingService(store);
+    .description("Initialize an empty prefix from a local template")
+    .requiredOption(
+      "--template <directory>",
+      "Directory containing system.json, theme.json and banner.svg",
+    )
+    .action(async ({ template }: { template: string }) => {
+      if (!template.trim())
+        throw new Fault(400, "Provide a --template directory");
+      const directory = resolve(template);
+      const bytes = await readTemplate(
+        directory,
+        "system.json",
+        MAX_SYSTEM_TEMPLATE_BYTES,
+      );
       let systemTemplate: unknown;
       try {
-        const bytes = await readBundledTemplate(
-          "system.json",
-          MAX_SYSTEM_TEMPLATE_BYTES,
-        );
         systemTemplate = JSON.parse(
           new TextDecoder("utf-8", { fatal: true }).decode(bytes),
         );
       } catch {
-        throw new Fault(
-          400,
-          "Bundled system template is missing or invalid JSON",
-        );
+        throw new Fault(400, "Invalid JSON in template system.json");
       }
       const initial = configFromTemplate(systemTemplate);
-      const themeBytes = await readBundledTemplate(
+      const themeBytes = await readTemplate(
+        directory,
         "theme.json",
         THEME_LIMIT,
       );
-      const bannerBytes = await readBundledTemplate(
+      const bannerBytes = await readTemplate(
+        directory,
         "banner.svg",
         BANNER_LIMIT,
       );
+      const store = connect();
+      const branding = new BrandingService(store);
       await branding.validateThemeBytes(themeBytes);
       await branding.validateBannerBytes(bannerBytes);
 
@@ -124,7 +115,7 @@ export function registerBrandingCommands(root: Command, connect: () => Store) {
         console.log(
           "Valid BBS configuration already exists; init made no writes.",
         );
-        await reportRecovery(status);
+        reportRecovery(directory, status);
         return;
       }
 
@@ -135,18 +126,18 @@ export function registerBrandingCommands(root: Command, connect: () => Store) {
           theme: "invalid" as const,
           banner: "invalid" as const,
         }));
-        await reportRecovery(status);
+        reportRecovery(directory, status);
         throw error;
       }
       const status = await branding.inspect();
       if (status.theme !== "valid" || status.banner !== "valid") {
-        await reportRecovery(status);
+        reportRecovery(directory, status);
         throw new Fault(
           503,
           "BBS system settings were created but branding assets need recovery",
         );
       }
-      console.log("BBS configuration and default branding are ready");
+      console.log("BBS configuration and branding are ready");
     });
 
   for (const asset of ["theme", "banner"] as const) {

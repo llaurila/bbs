@@ -18,6 +18,9 @@
 !templates/nightwire/
 !templates/nightwire/*.json
 !templates/nightwire/*.svg
+!templates/midnightsun/
+!templates/midnightsun/*.json
+!templates/midnightsun/*.svg
 **/.env*
 **/.aws
 node_modules
