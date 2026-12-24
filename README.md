@@ -73,6 +73,19 @@ node dist/server/main.js
 
 `init` requires `--template <directory>` with no default. Choose `./templates/midnightsun`, `./templates/nightwire` or your own directory containing `system.json`, `theme.json` and `banner.svg`. The build and container include both examples under `dist/templates/`. Existing installations are not changed by upgrades: from the repository root, an operator may explicitly import missing defaults with `pnpm bbs theme import ./templates/midnightsun/theme.json` and `pnpm bbs banner import ./templates/midnightsun/banner.svg`. The configured board name is separate from the artwork, so changing it does not edit the lettering in the image. See [installation branding](docs/BRANDING.md) for customisation and SVG compatibility.
 
+**Design your own template:** After installing dependencies, open OpenCode in
+the repository root, select **bbs-theme** and try:
+
+> Create Harbour Lights BBS. SysOp: Mira. Time zone: Europe/Helsinki.
+> Use amber on deep blue and draw a pixel lighthouse in the banner.
+
+The [authoring skill](.opencode/skills/bbs-theme/SKILL.md) creates a local
+directory under `templates/` and checks it in memory without AWS credentials.
+Open its `banner.svg` to preview. To recheck by hand, run `pnpm build` then
+`node .opencode/skills/bbs-theme/scripts/check.mjs templates/harbour-lights`
+using your actual folder name. Use that folder with `init --template` for a new
+board. For an existing board use [SysOp commands](docs/SYSOP.md) instead.
+
 ### Docker alternative
 
 Use the same image for one-off administration and the long-running server. Example with a host-based TLS proxy, a dedicated bucket, role credentials available inside the containers and the required variables exported above:
