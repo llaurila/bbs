@@ -276,7 +276,8 @@ describe("branding validation and service", () => {
   it("reads valid assets independently and returns a content-bound opaque revision", async () => {
     const store = new MemoryStore();
     await install(store);
-    const service = new BrandingService(store);
+    let now = 0;
+    const service = new BrandingService(store, () => now);
     expect(await service.inspect()).toEqual({
       theme: "missing",
       banner: "missing",
@@ -286,11 +287,13 @@ describe("branding validation and service", () => {
       new TextEncoder().encode("{}"),
       "application/json",
     );
+    now += 30_001;
     expect(await service.inspect()).toEqual({
       theme: "invalid",
       banner: "missing",
     });
     await store.putBytes("config/banner.svg", banner, "image/svg+xml");
+    now += 30_001;
     expect(await service.readTheme()).toBeNull();
     const first = await service.readBanner();
     expect(first?.revision).toMatch(/^[A-Za-z0-9_-]{43}$/);
@@ -308,6 +311,7 @@ describe("branding validation and service", () => {
       "application/json",
       existingTheme.etag,
     );
+    now += 30_001;
     expect((await service.readTheme())?.version).toBe(1);
     expect((await service.readBanner())?.revision).toBe(first?.revision);
   });
@@ -398,6 +402,9 @@ class RacedStore implements Store {
   readBytes(key: string, maxBytes: number) {
     return this.inner.readBytes(key, maxBytes);
   }
+  readBytesIfChanged(key: string, maxBytes: number, ifNoneMatch?: string) {
+    return this.inner.readBytesIfChanged(key, maxBytes, ifNoneMatch);
+  }
   async putBytes(
     key: string,
     bytes: Uint8Array,
@@ -468,5 +475,9 @@ class FailingReadStore extends RacedStore {
   async readBytes(key: string, maxBytes: number) {
     if (key === "config/theme.json") throw new Error("injected read failure");
     return super.readBytes(key, maxBytes);
+  }
+  async readBytesIfChanged(key: string, maxBytes: number, ifNoneMatch?: string) {
+    if (key === "config/theme.json") throw new Error("injected read failure");
+    return super.readBytesIfChanged(key, maxBytes, ifNoneMatch);
   }
 }

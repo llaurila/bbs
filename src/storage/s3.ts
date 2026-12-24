@@ -5,8 +5,9 @@ import {
   ListObjectsV2Command,
   PutObjectCommand,
   S3Client,
+  type GetObjectCommandOutput,
 } from "@aws-sdk/client-s3";
-import type { Store } from "../core/store.js";
+import type { ByteRead, Store } from "../core/store.js";
 import { checkedKey, revision, transfer } from "./shared.js";
 
 async function conditional(write: () => Promise<unknown>, replacing = false) {
@@ -50,18 +51,37 @@ export class S3Store implements Store {
     };
   }
 
-  private async read(key: string, range?: string) {
+  private async read(
+    key: string,
+    range?: string,
+    ifNoneMatch?: string,
+    allowHttp404 = false,
+  ): Promise<
+    | { body: NonNullable<GetObjectCommandOutput["Body"]>; etag: string | undefined }
+    | { kind: "not-modified" }
+    | undefined
+  > {
     try {
       const response = await this.client.send(
         new GetObjectCommand({
           ...this.location(key),
           ...(range ? { Range: range } : {}),
+          ...(ifNoneMatch !== undefined ? { IfNoneMatch: ifNoneMatch } : {}),
         }),
       );
+      if (response.$metadata?.httpStatusCode === 304)
+        return { kind: "not-modified" as const };
       if (!response.Body) throw new Error("Missing object body");
       return { body: response.Body, etag: response.ETag };
     } catch (error) {
-      if (error instanceof Error && error.name === "NoSuchKey")
+      const { name, $metadata } = error as {
+        name?: string;
+        $metadata?: { httpStatusCode?: number };
+      };
+      if ($metadata?.httpStatusCode === 304 || name === "NotModified")
+        return { kind: "not-modified" as const };
+      if (name === "NoSuchBucket") throw error;
+      if (name === "NoSuchKey" || (allowHttp404 && $metadata?.httpStatusCode === 404))
         return undefined;
       throw error;
     }
@@ -69,14 +89,34 @@ export class S3Store implements Store {
 
   async get<T>(key: string) {
     const object = await this.read(key);
-    if (object)
+    if (object && !("kind" in object))
       return {
         value: JSON.parse(await object.body.transformToString()) as T,
         etag: revision(object.etag),
       };
   }
 
-  async readBytes(key: string, maxBytes: number) {
+  async readBytes(key: string, maxBytes: number): Promise<ByteRead | undefined> {
+    const result = await this.readBoundedBytes(key, maxBytes);
+    if (result?.kind === "not-modified")
+      throw new Error("Unexpected conditional S3 read response");
+    return result;
+  }
+
+  async readBytesIfChanged(
+    key: string,
+    maxBytes: number,
+    ifNoneMatch?: string,
+  ): Promise<ByteRead | { kind: "not-modified" } | undefined> {
+    return this.readBoundedBytes(key, maxBytes, ifNoneMatch, true);
+  }
+
+  private async readBoundedBytes(
+    key: string,
+    maxBytes: number,
+    ifNoneMatch?: string,
+    allowHttp404 = false,
+  ): Promise<ByteRead | { kind: "not-modified" } | undefined> {
     checkedKey(key);
     if (
       !Number.isSafeInteger(maxBytes) ||
@@ -84,9 +124,15 @@ export class S3Store implements Store {
       maxBytes >= Number.MAX_SAFE_INTEGER
     )
       throw new Error("Invalid read limit");
+    if (ifNoneMatch !== undefined) revision(ifNoneMatch);
     let object;
     try {
-      object = await this.read(key, `bytes=0-${maxBytes}`);
+      object = await this.read(
+        key,
+        `bytes=0-${maxBytes}`,
+        ifNoneMatch,
+        allowHttp404,
+      );
     } catch (error) {
       const { name, $metadata } = error as {
         name?: string;
@@ -95,10 +141,11 @@ export class S3Store implements Store {
       if (name !== "InvalidRange" && $metadata?.httpStatusCode !== 416)
         throw error;
       // An empty object cannot satisfy a byte range. Retry without Range and
-      // still stop the body after the first byte if it is not actually empty.
-      object = await this.read(key);
+      // preserve the condition while stopping the body at the byte limit.
+      object = await this.read(key, undefined, ifNoneMatch, allowHttp404);
     }
     if (!object) return undefined;
+    if ("kind" in object) return object;
     const etag = revision(object.etag);
     const body = object.body as unknown as AsyncIterable<Uint8Array> & {
       destroy?: () => void;
@@ -113,7 +160,7 @@ export class S3Store implements Store {
           return { kind: "too-large" as const, etag };
         }
         const take = Math.min(chunk.byteLength, remaining);
-        if (take) chunks.push(chunk.subarray(0, take));
+        chunks.push(chunk.subarray(0, take));
         size += take;
         if (size > maxBytes) {
           body.destroy?.();
@@ -219,7 +266,7 @@ export class S3Store implements Store {
 
   async download(key: string) {
     const object = await this.read(key);
-    if (!object) return undefined;
+    if (!object || "kind" in object) return undefined;
     if (!(object.body instanceof Readable))
       throw new Error("Expected Node stream");
     return object.body;

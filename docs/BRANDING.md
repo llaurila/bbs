@@ -90,6 +90,8 @@ Treat even directly edited S3 objects as untrusted. Apply the same validation on
 - Extend the allowlisted public configuration returned by `GET /api/home` with the validated palette and an opaque banner revision, each nullable. Never return raw SVG in JSON, bucket details, arbitrary keys or private settings. The banner endpoint must serve only the fixed banner object. Return a safe error for missing or invalid artwork.
 - Reuse the existing one-minute visible-tab refresh and refresh on tab return. Detect changes to either object even when the system record is unchanged. Revalidate or change the image URL when its revision changes. Recover from failed loads on subsequent refreshes. Avoid downloading unchanged artwork on each poll. Preserve drafts, focus and session state. No restart or rebuild is required.
 
+Each server process caches branding independently for 30 seconds and refreshes on demand; no security-sensitive settings are cached. With healthy S3 and a normally polling visible tab, allow up to approximately 90 seconds after a change (30 seconds server freshness plus one minute browser polling), plus request/network latency. A background tab has no finite update bound until it becomes visible. During a storage-read failure, including access denial, a last valid asset can be served for at most five minutes from its last successful freshness check; missing or invalid confirmed replacements instead use their independent fallbacks. See [storage recovery](STORAGE.md).
+
 ## Acceptance and handoff
 
 1. Compare fresh desktop and mobile renders against the baseline. Verify the built CLI from another working directory and the packaged container. Confirm the application works with only S3 runtime configuration.

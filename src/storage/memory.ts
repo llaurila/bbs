@@ -1,6 +1,6 @@
 import { Readable } from "node:stream";
 import { buffer } from "node:stream/consumers";
-import type { Store } from "../core/store.js";
+import type { ByteRead, Store } from "../core/store.js";
 import { checkedKey, revision, transfer } from "./shared.js";
 
 export class MemoryStore implements Store {
@@ -19,7 +19,7 @@ export class MemoryStore implements Store {
       };
   }
 
-  async readBytes(key: string, maxBytes: number) {
+  async readBytes(key: string, maxBytes: number): Promise<ByteRead | undefined> {
     checkedKey(key);
     if (
       !Number.isSafeInteger(maxBytes) ||
@@ -29,6 +29,32 @@ export class MemoryStore implements Store {
       throw new Error("Invalid read limit");
     const object = this.objects.get(key);
     if (!object) return undefined;
+    if (object.data.byteLength > maxBytes)
+      return { kind: "too-large", etag: object.etag };
+    return {
+      kind: "value",
+      bytes: Uint8Array.from(object.data),
+      etag: object.etag,
+    };
+  }
+
+  async readBytesIfChanged(
+    key: string,
+    maxBytes: number,
+    ifNoneMatch?: string,
+  ): Promise<ByteRead | { kind: "not-modified" } | undefined> {
+    checkedKey(key);
+    if (
+      !Number.isSafeInteger(maxBytes) ||
+      maxBytes < 0 ||
+      maxBytes >= Number.MAX_SAFE_INTEGER
+    )
+      throw new Error("Invalid read limit");
+    if (ifNoneMatch !== undefined) revision(ifNoneMatch);
+    const object = this.objects.get(key);
+    if (!object) return undefined;
+    if (ifNoneMatch !== undefined && object.etag === ifNoneMatch)
+      return { kind: "not-modified" as const };
     if (object.data.byteLength > maxBytes)
       return { kind: "too-large" as const, etag: object.etag };
     return {

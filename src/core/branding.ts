@@ -82,9 +82,50 @@ type AssetResult<T> =
   | { status: "missing" }
   | { status: "invalid"; etag: string }
   | { status: "valid"; value: T; etag: string };
+interface CacheEntry<T> {
+  result: AssetResult<T>;
+  checkedAt: number;
+  failedAt?: number;
+}
+const CACHE_FRESH_MS = 30_000;
+const CACHE_MAX_STALE_MS = 5 * 60_000;
+const CACHE_RETRY_MS = 30_000;
 
 export class BrandingService {
-  constructor(private readonly store: Store) {}
+  private themeCache?: CacheEntry<Theme>;
+  private bannerCache?: CacheEntry<{ bytes: Uint8Array; revision: string }>;
+  private themeRefresh?: Promise<CacheEntry<Theme>>;
+  private bannerRefresh?: Promise<CacheEntry<{ bytes: Uint8Array; revision: string }>>;
+  private themeGeneration = 0;
+  private bannerGeneration = 0;
+  private lastClockValue?: number;
+  private clockRegressed = false;
+
+  constructor(
+    private readonly store: Store,
+    private readonly clock: () => number = () => globalThis.performance.now(),
+  ) {}
+
+  private clockNow() {
+    const value = this.clock();
+    if (!Number.isFinite(value)) throw new Error("Branding clock must be finite");
+    const previous = this.lastClockValue;
+    if (previous !== undefined && value < previous && !this.clockRegressed) {
+      this.clockRegressed = true;
+      this.invalidate(THEME_KEY);
+      this.invalidate(BANNER_KEY);
+    } else if (
+      previous !== undefined &&
+      this.clockRegressed &&
+      value >= previous
+    ) {
+      this.clockRegressed = false;
+      this.invalidate(THEME_KEY);
+      this.invalidate(BANNER_KEY);
+    }
+    if (previous === undefined || value > previous) this.lastClockValue = value;
+    return { value, stable: !this.clockRegressed };
+  }
 
   validateThemeBytes(bytes: Uint8Array) {
     return validateThemeBytes(bytes);
@@ -106,7 +147,7 @@ export class BrandingService {
     try {
       return {
         status: "valid",
-        value: validate(object.bytes),
+        value: validate(snapshotBytes(object.bytes)),
         etag: object.etag,
       };
     } catch (error) {
@@ -116,28 +157,158 @@ export class BrandingService {
     }
   }
 
+  private invalidate(key: string) {
+    if (key === THEME_KEY) {
+      this.themeGeneration++;
+      this.themeCache = undefined;
+      this.themeRefresh = undefined;
+    } else if (key === BANNER_KEY) {
+      this.bannerGeneration++;
+      this.bannerCache = undefined;
+      this.bannerRefresh = undefined;
+    }
+  }
+
+  private async cachedAsset<T>(
+    key: string,
+    limit: number,
+    validate: (bytes: Uint8Array) => T,
+    entry: CacheEntry<T> | undefined,
+    setEntry: (entry: CacheEntry<T>) => void,
+    refresh: Promise<CacheEntry<T>> | undefined,
+    setRefresh: (refresh: Promise<CacheEntry<T>> | undefined) => void,
+    currentGeneration: () => number,
+    isCurrentRefresh: (refresh: Promise<CacheEntry<T>>) => boolean,
+  ): Promise<AssetResult<T>> {
+    const observation = this.clockNow();
+    const now = observation.value;
+    const generation = currentGeneration();
+    if (observation.stable && entry && now - entry.checkedAt < CACHE_FRESH_MS)
+      return entry.result;
+    if (
+      observation.stable &&
+      entry?.failedAt !== undefined &&
+      now - entry.failedAt < CACHE_RETRY_MS &&
+      entry.result.status === "valid" &&
+      now - entry.checkedAt <= CACHE_MAX_STALE_MS
+    )
+      return entry.result;
+    if (refresh) return (await refresh).result;
+
+    const pending = (async (): Promise<CacheEntry<T>> => {
+      const previousEtag =
+        entry?.result.status === "missing" ? undefined : entry?.result.etag;
+      let object;
+      try {
+        object = await this.store.readBytesIfChanged(
+          key,
+          limit,
+          previousEtag,
+        );
+      } catch (error) {
+        const failureClock = this.clockNow();
+        const failedAt = failureClock.value;
+        if (
+          failureClock.stable &&
+          currentGeneration() === generation &&
+          entry?.result.status === "valid" &&
+          failedAt - entry.checkedAt <= CACHE_MAX_STALE_MS
+        ) {
+          const stale = { ...entry, failedAt };
+          if (currentGeneration() === generation) setEntry(stale);
+          return stale;
+        }
+        throw error;
+      }
+
+      if (object?.kind === "not-modified") {
+        if (!entry || entry.result.status === "missing")
+          throw new Error("Storage returned not-modified without a cached object");
+        return { result: entry.result, checkedAt: this.clockNow().value };
+      }
+      if (!object)
+        return { result: { status: "missing" }, checkedAt: this.clockNow().value };
+      if (object.kind === "too-large")
+        return {
+          result: { status: "invalid", etag: object.etag },
+          checkedAt: this.clockNow().value,
+        };
+      const bytes = snapshotBytes(object.bytes);
+      try {
+        return {
+          result: {
+            status: "valid",
+            value: validate(bytes),
+            etag: object.etag,
+          },
+          checkedAt: this.clockNow().value,
+        };
+      } catch (error) {
+        if (error instanceof Fault && error.status === 400)
+          return {
+            result: { status: "invalid", etag: object.etag },
+            checkedAt: this.clockNow().value,
+          };
+        throw error;
+      }
+    })();
+    setRefresh(pending);
+    try {
+      const refreshed = await pending;
+      if (currentGeneration() === generation && !this.clockRegressed)
+        setEntry(refreshed);
+      return refreshed.result;
+    } finally {
+      if (isCurrentRefresh(pending)) setRefresh(undefined);
+    }
+  }
+
   private themeObject() {
-    return this.readAsset(THEME_KEY, THEME_LIMIT, validateThemeBytes);
+    return this.cachedAsset(
+      THEME_KEY,
+      THEME_LIMIT,
+      validateThemeBytes,
+      this.themeCache,
+      (entry) => (this.themeCache = entry),
+      this.themeRefresh,
+      (refresh) => (this.themeRefresh = refresh),
+      () => this.themeGeneration,
+      (refresh) => this.themeRefresh === refresh,
+    );
   }
 
   private bannerObject() {
-    return this.readAsset(BANNER_KEY, BANNER_LIMIT, (bytes) => {
-      validateBannerBytes(bytes);
-      return bytes;
-    });
+    return this.cachedAsset(
+      BANNER_KEY,
+      BANNER_LIMIT,
+      (bytes) => {
+        validateBannerBytes(bytes);
+        return { bytes, revision: opaqueRevision(bytes) };
+      },
+      this.bannerCache,
+      (entry) => (this.bannerCache = entry),
+      this.bannerRefresh,
+      (refresh) => (this.bannerRefresh = refresh),
+      () => this.bannerGeneration,
+      (refresh) => this.bannerRefresh === refresh,
+    );
   }
 
   async readTheme(): Promise<Theme | null> {
     const result = await this.themeObject();
-    return result.status === "valid" ? result.value : null;
+    if (result.status !== "valid") return null;
+    return {
+      version: 1,
+      colors: { ...result.value.colors },
+    };
   }
 
   async readBanner(): Promise<{ bytes: Uint8Array; revision: string } | null> {
     const result = await this.bannerObject();
     if (result.status !== "valid") return null;
     return {
-      bytes: Uint8Array.from(result.value),
-      revision: opaqueRevision(result.value),
+      bytes: Uint8Array.from(result.value.bytes),
+      revision: result.value.revision,
     };
   }
 
@@ -145,11 +316,21 @@ export class BrandingService {
     theme: "valid" | "missing" | "invalid";
     banner: "valid" | "missing" | "invalid";
   }> {
-    const [theme, banner] = await Promise.all([
-      this.themeObject(),
-      this.bannerObject(),
-    ]);
-    return { theme: theme.status, banner: banner.status };
+    this.invalidate(THEME_KEY);
+    this.invalidate(BANNER_KEY);
+    try {
+      const [theme, banner] = await Promise.all([
+        this.readAsset(THEME_KEY, THEME_LIMIT, validateThemeBytes),
+        this.readAsset(BANNER_KEY, BANNER_LIMIT, (bytes) => {
+          validateBannerBytes(bytes);
+          return bytes;
+        }),
+      ]);
+      return { theme: theme.status, banner: banner.status };
+    } finally {
+      this.invalidate(THEME_KEY);
+      this.invalidate(BANNER_KEY);
+    }
   }
 
   private async requireInstallation() {
@@ -166,25 +347,30 @@ export class BrandingService {
     if (bytes.byteLength > maxBytes)
       invalid("Branding asset exceeds its size limit");
     await this.requireInstallation();
-    const observed = await read();
-    let written: boolean;
+    this.invalidate(key);
     try {
-      written = await this.store.putBytes(key, bytes, contentType, observed.etag);
-    } catch (error) {
+      const observed = await read();
+      let written: boolean;
       try {
-        const current = await this.store.readBytes(key, maxBytes);
-        if (
-          current?.kind === "value" &&
-          Buffer.compare(Buffer.from(current.bytes), Buffer.from(bytes)) === 0
-        )
-          return;
-      } catch {
-        // Preserve the write error if reconciliation cannot confirm exact bytes.
+        written = await this.store.putBytes(key, bytes, contentType, observed.etag);
+      } catch (error) {
+        try {
+          const current = await this.store.readBytes(key, maxBytes);
+          if (
+            current?.kind === "value" &&
+            Buffer.compare(Buffer.from(current.bytes), Buffer.from(bytes)) === 0
+          )
+            return;
+        } catch {
+          // Preserve the write error if reconciliation cannot confirm exact bytes.
+        }
+        throw error;
       }
-      throw error;
+      if (!written)
+        throw new Fault(409, "Branding changed during import; inspect and retry");
+    } finally {
+      this.invalidate(key);
     }
-    if (!written)
-      throw new Fault(409, "Branding changed during import; inspect and retry");
   }
 
   async importTheme(bytes: Uint8Array): Promise<void> {
@@ -252,16 +438,23 @@ export class BrandingService {
     validateThemeBytes(themeSnapshot);
     validateBannerBytes(bannerSnapshot);
     await this.requireInstallation();
-    const theme = await this.seedOne(
-      THEME_KEY,
-      themeSnapshot,
-      "application/json",
-    );
-    const banner = await this.seedOne(
-      BANNER_KEY,
-      bannerSnapshot,
-      "image/svg+xml",
-    );
-    return { theme, banner };
+    this.invalidate(THEME_KEY);
+    this.invalidate(BANNER_KEY);
+    try {
+      const theme = await this.seedOne(
+        THEME_KEY,
+        themeSnapshot,
+        "application/json",
+      );
+      const banner = await this.seedOne(
+        BANNER_KEY,
+        bannerSnapshot,
+        "image/svg+xml",
+      );
+      return { theme, banner };
+    } finally {
+      this.invalidate(THEME_KEY);
+      this.invalidate(BANNER_KEY);
+    }
   }
 }

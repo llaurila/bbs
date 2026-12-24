@@ -14,6 +14,12 @@ Node 24.24 / pnpm 10.34.10. Local validation uses isolated storage, not AWS.
 - Ownership: coordinator — contracts, docs and integration; sysop — core initialization and branding bounds; terminal UI — exhaustive palette mapping; QA — test callers and fixtures; independent review — branding duplication and release gate. Review identified shared limits and palette-field drift; boundary checks and CSS mapping remain separate.
 - Independent production and test reviews found no confirmed blockers. Node 24.24 / pnpm 10.34.10 preflight passed (105 tests passed, 6 opt-in skipped); separate desktop/mobile branding and keyboard browser tests passed (4). No AWS tests or deployment.
 
+## Branding traffic optimization
+- Ownership: coordinator — storage contract, docs and integration; storage — conditional adapters; architecture — per-service cache; QA — HTTP coverage; independent reviewers — storage and cache.
+- Contract: 30-second per-asset freshness, ETag conditional reads and coalescing; any storage-read failure may use last valid branding for at most five minutes after the last successful check. No security-sensitive cache. Healthy visible-tab propagation is approximately 90 seconds plus latency.
+- Measured with Node 24 and MemoryStore: 60 home-plus-banner service call pairs within one freshness interval required 180 branding reads and body transfers before, versus 2 of each after. Node 24 adapter tests include a real SDK against loopback 304.
+- Independent reviews completed; a finding about serving stale data on processing errors was fixed and re-reviewed. Node 24.24 / pnpm 10.34.10 preflight passed (130 tests passed, 6 opt-in skipped). Browser, local emulator and live AWS opt-ins were not run for this change; no AWS writes or deployment.
+
 ## Decisions and blockers
 - Source: SPECIFICATION.md. Conditional single-record publication, fresh config reads, same-origin API. Docker socket unavailable; rootless Podman used. Chromium only.
 - Handoff: review private-bucket policy, versioning and HTTPS ingress. Real AWS concurrency/IAM, remote CI and deployment not exercised. No AWS writes or commits authorized.

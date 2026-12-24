@@ -1,15 +1,20 @@
 import type { Readable } from "node:stream";
 export type Entry<T> = { value: T; etag: string };
+export type ByteRead =
+  | { kind: "value"; bytes: Uint8Array; etag: string }
+  | { kind: "too-large"; etag: string };
 export interface Store {
   get<T>(key: string): Promise<Entry<T> | undefined>;
   readBytes(
     key: string,
     maxBytes: number,
-  ): Promise<
-    | { kind: "value"; bytes: Uint8Array; etag: string }
-    | { kind: "too-large"; etag: string }
-    | undefined
-  >;
+  ): Promise<ByteRead | undefined>;
+  // Conditional reads use an opaque previously observed ETag. A 304 has no body.
+  readBytesIfChanged(
+    key: string,
+    maxBytes: number,
+    ifNoneMatch?: string,
+  ): Promise<ByteRead | { kind: "not-modified" } | undefined>;
   putBytes(
     key: string,
     bytes: Uint8Array,
