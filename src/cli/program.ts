@@ -70,7 +70,7 @@ export function createProgram(
   onFindings?: () => void,
 ): Command {
   const root = new Command("bbs")
-    .description("Nightwire SysOp console")
+    .description("BBS SysOp console")
     .exitOverride();
   const service = () => new ConfigService(connect());
   registerBrandingCommands(root, connect);

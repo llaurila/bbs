@@ -87,7 +87,7 @@ async function importBranding(
 export function registerBrandingCommands(root: Command, connect: () => Store) {
   root
     .command("init")
-    .description("Initialize an empty prefix with Nightwire defaults")
+    .description("Initialize an empty prefix with bundled defaults")
     .action(async () => {
       const store = connect();
       const branding = new BrandingService(store);

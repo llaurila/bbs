@@ -19,7 +19,7 @@ const {
 it.skipIf(BBS_TEST_AWS_WRITES !== "approved" || !bucket || !region)(
   "real AWS: isolated conditional create, replacement, deletion and binary publication",
   async () => {
-    const root = `nightwire-test/${randomUUID()}`;
+    const root = `bbs-test/${randomUUID()}`;
     const clients = [0, 1].map(
       () =>
         new S3Client({

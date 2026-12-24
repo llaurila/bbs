@@ -9,7 +9,7 @@ import { Fields, Key } from "../web/terminal.js";
 import type { PageContext } from "../web/page-context.js";
 
 const config: PublicConfig = {
-  name: "Nightwire BBS",
+  name: "Sample BBS",
   description: "A community board",
   sysop: "Operator",
   welcome: "Welcome aboard",
@@ -122,16 +122,16 @@ describe("web banner", () => {
   it("encodes reserved characters defensively in a banner revision URL", () => {
     // Deliberately invalid for the endpoint: this isolates URL construction only.
     const html = renderToStaticMarkup(
-      createElement(Banner, { name: "BBS", revision: "nightwire/one?x=1" }),
+      createElement(Banner, { name: "BBS", revision: "bbs/one?x=1" }),
     );
     expect(html).toContain(
-      '/api/branding/banner?revision=nightwire%2Fone%3Fx%3D1',
+      '/api/branding/banner?revision=bbs%2Fone%3Fx%3D1',
     );
   });
 
   it("uses decorative same-origin artwork and a wrapping name fallback", () => {
     const html = renderToStaticMarkup(
-      createElement(Banner, { name: "Nightwire BBS", revision: "rev-1" }),
+      createElement(Banner, { name: "BBS", revision: "rev-1" }),
     );
     expect(html).toContain(
       '<img src="/api/branding/banner?revision=rev-1" alt="" aria-hidden="true"',
@@ -311,13 +311,13 @@ describe("system page characterization", () => {
     expect(closedRegistration).not.toContain("Register");
 
     const about = markup(systemPage(ctx, { title: "About" }));
-    expect(about).toContain("Nightwire BBS");
+    expect(about).toContain("Sample BBS");
     expect(about).toContain("Registration : Open");
     expect(markup(systemPage(ctx, { title: "Maintenance" }))).toContain(
       "Maintenance in progress.",
     );
     expect(markup(systemPage(ctx, { title: "Goodbye" }))).toContain(
-      "Disconnected from Nightwire BBS. Thanks for calling!",
+      "Disconnected from Sample BBS. Thanks for calling!",
     );
     const reconnect = elements(systemPage(ctx, { title: "Maintenance" })).find(
       (element) =>

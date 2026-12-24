@@ -152,7 +152,7 @@ function App() {
   useLayoutEffect(() => applyTheme(config?.theme), [config?.theme]);
   useEffect(() => {
     if (!("BroadcastChannel" in window)) return;
-    const sessions = new BroadcastChannel("nightwire-session");
+    const sessions = new BroadcastChannel("bbs-session");
     channel.current = sessions;
     sessions.onmessage = () => window.location.reload();
     return () => sessions.close();

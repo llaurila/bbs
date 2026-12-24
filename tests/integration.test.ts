@@ -54,7 +54,7 @@ async function setup() {
     expect(registration.statusCode).toBe(200);
     const login = await guest.post("/api/login", credentials);
     expect(login.statusCode).toBe(200);
-    return client(`nightwire=${login.cookies[0]!.value}`);
+    return client(`bbs=${login.cookies[0]!.value}`);
   }
   return { admin, member, guest, board, area, messages, files };
 }

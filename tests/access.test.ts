@@ -30,12 +30,10 @@ it("rotates the cookie, survives restart and rejects sessions after a password c
   const login = async (cookie = "") => {
     const response = await post("login", account, cookie);
     expect(response.statusCode).toBe(200);
-    return "nightwire=" + response.cookies[0]!.value;
+    return "bbs=" + response.cookies[0]!.value;
   };
-  expect((await post("logout", {}, "nightwire=malformed")).statusCode).toBe(
-    200,
-  );
-  const first = await login("nightwire=malformed");
+  expect((await post("logout", {}, "bbs=malformed")).statusCode).toBe(200);
+  const first = await login("bbs=malformed");
   expect((await user(first)).lastLogin).toBeNull();
   const second = await login(first);
   expect((await user(second)).lastLogin).toMatch(/^\d{4}-.*Z$/);
@@ -99,7 +97,7 @@ it("sets secure host-only session cookies, filters private data and observes CLI
   const first = await login();
   expect(first.json()).toEqual(home.user);
   expect(first.cookies[0]).toMatchObject({
-    name: "__Host-nightwire",
+    name: "__Host-bbs",
     secure: true,
     httpOnly: true,
     path: "/",

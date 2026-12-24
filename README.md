@@ -1,4 +1,4 @@
-# Nightwire BBS
+# BBS
 
 A keyboard-first, browser-based bulletin board for a small community. Register a nickname, read and reply to plain-text messages, track unread posts and exchange files in flat areas. Use the displayed shortcuts or tap menu items. **All messages are public to members**, even when addressed to one nickname.
 
@@ -18,17 +18,17 @@ pnpm build
 For a disposable S3 endpoint, start Moto in a separate terminal using Python with venv support. Keep it on loopback and use only test data. Stopping Moto loses this board.
 
 ```sh
-python3 -m venv /tmp/nightwire-moto
-/tmp/nightwire-moto/bin/pip install 'moto[server]==5.2.7'
-/tmp/nightwire-moto/bin/moto_server -H 127.0.0.1 -p 18903
+python3 -m venv /tmp/bbs-moto
+/tmp/bbs-moto/bin/pip install 'moto[server]==5.2.7'
+/tmp/bbs-moto/bin/moto_server -H 127.0.0.1 -p 18903
 ```
 
 In a fresh development shell without an AWS profile or production credentials:
 
 ```sh
 export AWS_ACCESS_KEY_ID=testing AWS_SECRET_ACCESS_KEY=testing AWS_REGION=us-east-1
-export BBS_S3_ENDPOINT=http://127.0.0.1:18903 BBS_S3_BUCKET=nightwire-local
-/tmp/nightwire-moto/bin/python -c 'import boto3,os; boto3.client("s3", endpoint_url=os.environ["BBS_S3_ENDPOINT"]).create_bucket(Bucket=os.environ["BBS_S3_BUCKET"])'
+export BBS_S3_ENDPOINT=http://127.0.0.1:18903 BBS_S3_BUCKET=bbs-local
+/tmp/bbs-moto/bin/python -c 'import boto3,os; boto3.client("s3", endpoint_url=os.environ["BBS_S3_ENDPOINT"]).create_bucket(Bucket=os.environ["BBS_S3_BUCKET"])'
 pnpm bbs init
 pnpm bbs config show
 pnpm start
@@ -55,7 +55,7 @@ Ordinary tests use memory or loopback, not AWS. With Moto and the bucket above, 
 | --- | --- |
 | `AWS_REGION` | Required bucket region |
 | `BBS_S3_BUCKET` | Required bucket name, not a URL |
-| `BBS_S3_PREFIX` | Optional relative root, e.g. `nightwire/`; default entire bucket |
+| `BBS_S3_PREFIX` | Optional relative root, e.g. `bbs/`; default entire bucket |
 | `BBS_S3_ENDPOINT` | Trusted path-style emulator override only; leave unset on AWS |
 | `PORT` | HTTP listener, default `3000` |
 | `NODE_ENV` | `production` in the image: listen on all interfaces behind one trusted HTTPS proxy. Otherwise loopback HTTP for development only. |
@@ -63,7 +63,7 @@ Ordinary tests use memory or loopback, not AWS. With Moto and the bucket above, 
 3. After building, initialize once with no other writers, review the defaults, then start the origin. With Node directly:
 
 ```sh
-export NODE_ENV=production AWS_REGION=us-east-1 BBS_S3_BUCKET=example-nightwire-private
+export NODE_ENV=production AWS_REGION=us-east-1 BBS_S3_BUCKET=example-bbs-private
 node dist/cli/main.js init
 node dist/cli/main.js config show
 node dist/server/main.js
@@ -71,18 +71,18 @@ node dist/server/main.js
 
 `init` creates settings and sample areas, not the bucket or an admin account. Repeating it does not overwrite an installation. **Registration starts open.** To close it before launch, run `node dist/cli/main.js config set registration false`. Settings live in S3 and take effect on the next service read. Visible tabs refresh display settings every minute; re-enter areas to refresh their lists. See the [SysOp manual](docs/SYSOP.md) for user management, moderation, area archival and maintenance. Run `node dist/cli/main.js --help` independently of the server; use an interactive terminal for password prompts.
 
-Fresh installations load the bundled Nightwire palette and complete SVG welcome artwork. The built CLI and container package them at `dist/templates/nightwire/`; the commands resolve those assets independently of the current directory. Existing installations are not changed by upgrades: from the repository root, an operator may explicitly import missing defaults with `pnpm bbs theme import ./templates/nightwire/theme.json` and `pnpm bbs banner import ./templates/nightwire/banner.svg`. The configured board name is separate from the artwork, so changing it does not edit the lettering in the image. See [installation branding](docs/BRANDING.md) for customisation and SVG compatibility.
+Fresh installations load the bundled Nightwire palette and complete SVG welcome artwork. The built CLI and container package them at `dist/templates/bbs/`; the commands resolve those assets independently of the current directory. Existing installations are not changed by upgrades: from the repository root, an operator may explicitly import missing defaults with `pnpm bbs theme import ./templates/bbs/theme.json` and `pnpm bbs banner import ./templates/bbs/banner.svg`. The configured board name is separate from the artwork, so changing it does not edit the lettering in the image. See [installation branding](docs/BRANDING.md) for customisation and SVG compatibility.
 
 ### Docker alternative
 
 Use the same image for one-off administration and the long-running server. Example with a host-based TLS proxy, a dedicated bucket, role credentials available inside the containers and the required variables exported above:
 
 ```sh
-docker build -t nightwire:local .
-docker run --rm --read-only -e AWS_REGION -e BBS_S3_BUCKET nightwire:local node dist/cli/main.js init
-docker run --rm --read-only -e AWS_REGION -e BBS_S3_BUCKET nightwire:local node dist/cli/main.js config show
-docker run -d --name nightwire --read-only --stop-timeout 330 \
-  -p 127.0.0.1:3000:3000 -e AWS_REGION -e BBS_S3_BUCKET nightwire:local
+docker build -t bbs:local .
+docker run --rm --read-only -e AWS_REGION -e BBS_S3_BUCKET bbs:local node dist/cli/main.js init
+docker run --rm --read-only -e AWS_REGION -e BBS_S3_BUCKET bbs:local node dist/cli/main.js config show
+docker run -d --name bbs --read-only --stop-timeout 330 \
+  -p 127.0.0.1:3000:3000 -e AWS_REGION -e BBS_S3_BUCKET bbs:local
 ```
 
 Pass `-e BBS_S3_PREFIX` to **every** invocation if configured. Docker does not automatically forward host AWS profiles or attach a role. Supply the platform's role integration at runtime. Add `-it` for interactive CLI work. The non-root image has no persistent writable state. Do not expose port 3000 publicly. The server checks S3 settings before listening; the image health check tests only HTTP and built assets. Monitor `GET /api/home` through HTTPS separately for S3 availability. Drain traffic before stopping; SIGTERM/SIGINT initiate Fastify close. Allow time for active transfers to finish.

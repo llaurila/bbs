@@ -2,10 +2,10 @@ import type { Home, Message, FileInfo, Board } from "../src/core/types.js";
 
 export const home: Home = {
   config: {
-    name: "Nightwire BBS",
+    name: "Test BBS",
     description: "A bulletin board for the night shift.",
     sysop: "SysOp",
-    welcome: "Welcome to Nightwire.",
+    welcome: "Welcome to Test BBS.",
     motd: "Share your latest project in General Discussion.",
     timezone: "Europe/Helsinki",
     registration: true,

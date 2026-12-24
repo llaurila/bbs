@@ -30,7 +30,7 @@ Ship the template with the built CLI and container. Resolve it independently of 
 
 ### SysOp workflow
 
-After upgrading an existing Nightwire installation, run these commands from the repository root to reproduce the original appearance. Existing boards without branding remain usable with the fallbacks. Document where to find the packaged assets for container users.
+After upgrading an existing BBS installation, run these commands from the repository root to reproduce the original appearance. Existing boards without branding remain usable with the fallbacks. Document where to find the packaged assets for container users.
 
 ```sh
 pnpm bbs theme import ./templates/nightwire/theme.json

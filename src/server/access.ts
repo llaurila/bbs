@@ -30,7 +30,7 @@ export function access(
   branding: Pick<BrandingService, "readTheme" | "readBanner">,
   production: boolean,
 ) {
-  const cookie = production ? "__Host-nightwire" : "nightwire";
+  const cookie = production ? "__Host-bbs" : "bbs";
   const options = {
     httpOnly: true,
     sameSite: "strict" as const,

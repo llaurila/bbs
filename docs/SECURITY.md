@@ -1,4 +1,4 @@
-# Nightwire security and deployment contract
+# BBS security and deployment contract
 
 ## Trust boundary
 
@@ -17,7 +17,7 @@ Preserve `X-BBS-Actor` when present. It checks the displayed identity against th
 
 ## Accounts and browser controls
 
-Passwords use salted Argon2id. A successful sign-in issues a fresh random opaque token in a host-only `__Host-nightwire` cookie (`Secure`, `HttpOnly`, `SameSite=Strict`, path `/`); only its digest identifies the S3 session. Authentication rereads the session, account generation and expiry policy. Password changes, resets and disabling revoke prior sessions, not work already admitted. Keep clocks synchronized. See [account lifetimes and cleanup](ACCOUNTS.md).
+Passwords use salted Argon2id. A successful sign-in issues a fresh random opaque token in a host-only `__Host-bbs` cookie (`Secure`, `HttpOnly`, `SameSite=Strict`, path `/`); only its digest identifies the S3 session. Authentication rereads the session, account generation and expiry policy. Password changes, resets and disabling revoke prior sessions, not work already admitted. Keep clocks synchronized. See [account lifetimes and cleanup](ACCOUNTS.md).
 
 Mutations require `X-BBS: 1` and reject a supplied Origin that differs from the public origin. Cross-origin scripts cannot set this custom header without CORS approval. The server sets CSP, production HSTS and other Helmet protections. Use a domain suitable for HSTS including its subdomains. Never host user-controlled scripts on this origin. Messages are plain text; even named recipients are public to members. Real names are private administrative data. Registration discloses nickname availability.
 
@@ -29,9 +29,9 @@ Uploaded bytes are **not malware-scanned**. Extension filters and checksums do n
 
 ## S3 and administration
 
-The [example identity policy](iam-policy.json) assumes a bucket dedicated entirely to one installation with AWS-managed S3 encryption (SSE-S3). Replace `example-nightwire-private` in both ARNs. It allows listing and current-object reads, writes and deletions, **not** bucket administration, ACLs, version recovery or permanent version removal. Keep Block Public Access on, ACLs disabled, TLS enforced and versioning enabled. Do not grant anonymous access or browser credentials. Use separate credentials for backups and recovery. Customer-managed KMS keys would need separate key permissions.
+The [example identity policy](iam-policy.json) assumes a bucket dedicated entirely to one installation with AWS-managed S3 encryption (SSE-S3). Replace `example-bbs-private` in both ARNs. It allows listing and current-object reads, writes and deletions, **not** bucket administration, ACLs, version recovery or permanent version removal. Keep Block Public Access on, ACLs disabled, TLS enforced and versioning enabled. Do not grant anonymous access or browser credentials. Use separate credentials for backups and recovery. Customer-managed KMS keys would need separate key permissions.
 
-For a shared bucket, narrow the object ARN to e.g. `arn:aws:s3:::example-nightwire-private/nightwire/*` and restrict `s3:ListBucket` with `StringLike` on `s3:prefix` to `nightwire/*` for `BBS_S3_PREFIX=nightwire/`. Verify **missing** keys return 404, not 403, under the effective policy: conditional listing permissions may prevent S3 revealing absence. If this fails, use a dedicated bucket with the example policy rather than exposing unrelated keys or treating access denials as missing records. See [adapter assumptions](ADAPTER.md). Never point the SDK at an untrusted endpoint.
+For a shared bucket, narrow the object ARN to e.g. `arn:aws:s3:::example-bbs-private/bbs/*` and restrict `s3:ListBucket` with `StringLike` on `s3:prefix` to `bbs/*` for `BBS_S3_PREFIX=bbs/`. Verify **missing** keys return 404, not 403, under the effective policy: conditional listing permissions may prevent S3 revealing absence. If this fails, use a dedicated bucket with the example policy rather than exposing unrelated keys or treating access denials as missing records. See [adapter assumptions](ADAPTER.md). Never point the SDK at an untrusted endpoint.
 
 Role access to the prefix or execution inside the container is administrative authority. Restrict shell, orchestration and CLI access accordingly. Keep secrets out of source, image layers, command arguments and CI. Use temporary workload roles and separate environments; block untrusted access to credential endpoints. Restrict access to old versions, which can retain deleted content, hashes and personal data. Set retention for noncurrent versions without expiring live records. Test [backup and restore](STORAGE.md) before relying on the service.
 

@@ -31,7 +31,7 @@ function run(store: MemoryStore, ...args: string[]) {
 }
 
 async function temporaryFile(name: string, bytes: Uint8Array) {
-  const directory = await mkdtemp(join(tmpdir(), "nightwire-branding-"));
+  const directory = await mkdtemp(join(tmpdir(), "bbs-branding-"));
   temporaryDirectories.push(directory);
   const path = join(directory, name);
   await writeFile(path, bytes);
@@ -95,7 +95,7 @@ it("validates every bundled asset, contends safely, and seeds only from the syst
   const output = vi.spyOn(console, "log").mockImplementation(() => {});
   const writeAssets = vi.spyOn(store, "putBytes");
   const originalCwd = process.cwd();
-  const unrelatedCwd = await mkdtemp(join(tmpdir(), "nightwire-cwd-"));
+  const unrelatedCwd = await mkdtemp(join(tmpdir(), "bbs-cwd-"));
   temporaryDirectories.push(unrelatedCwd);
   try {
     process.chdir(unrelatedCwd);

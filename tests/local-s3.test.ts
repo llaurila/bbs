@@ -23,7 +23,7 @@ it.skipIf(!endpoint)(
       credentials: { accessKeyId: "local", secretAccessKey: "local" },
     });
     const root = randomUUID();
-    const store = new S3Store(client, "nightwire-local", root);
+    const store = new S3Store(client, "bbs-local", root);
     try {
       expect(await store.get("record.json")).toBeUndefined();
       expect(await store.put("record.json", { n: 1 })).toBe(true);
@@ -43,7 +43,7 @@ it.skipIf(!endpoint)(
         (await buffer((await store.download("content/test"))!)).equals(bytes),
       ).toBe(true);
       const serviceStore = () =>
-        new S3Store(client, "nightwire-local", root + "/bbs");
+        new S3Store(client, "bbs-local", root + "/bbs");
       const settings = new ConfigService(serviceStore());
       await settings.init(nightwireConfig());
       const area = (await settings.read()).fileAreas[0]!.id;
@@ -63,7 +63,7 @@ it.skipIf(!endpoint)(
         headers,
         payload: account,
       });
-      const cookie = "nightwire=" + login.cookies[0]!.value;
+      const cookie = "bbs=" + login.cookies[0]!.value;
       const uploaded = await app.inject({
         method: "POST",
         url: `/api/files/${area}?filename=TEST.BIN&description=sample`,

@@ -1,4 +1,4 @@
-# Nightwire
+# BBS
 
 Node 24 runs two entry points: a Fastify origin serving a Vite-built React client and JSON API, and a standalone Commander CLI. Both construct the same core services with a Store. Only the adapter knows about AWS. Core uses Node streams, crypto, Zod and Argon2. Browser dependencies stop at public data types and pure presentation helpers. All times on disk and wire are UTC ISO strings.
 
