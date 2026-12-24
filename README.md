@@ -46,6 +46,10 @@ BBS_UI=1 pnpm preflight                   # also exercise desktop and mobile in 
 
 Ordinary tests use memory or loopback, not AWS. With Moto and the bucket above, run `BBS_TEST_LOCAL_ENDPOINT=http://127.0.0.1:18903 pnpm test tests/local-s3.test.ts`. Moto is not proof of AWS concurrency semantics. The [adapter guide](docs/ADAPTER.md) describes the separately authorized, opt-in real AWS test and its costs. Never enable it against live data.
 
+## Guided AWS setup
+
+Ask OpenCode to “use bbs-install to set up my BBS” or use `bbs-aws-setup` for storage alone. The [AWS walkthrough](docs/AWS.md) covers browser sign-in, `pnpm setup:aws`, runtime access and `pnpm verify:aws`. Setup creates a private versioned bucket and a scoped IAM policy after approval. AWS charges apply.
+
 ## Production bootstrap
 
 1. Create an empty, dedicated **private general-purpose S3 bucket**. Enable Block Public Access, encryption and versioning. Replace both example bucket names in [the IAM policy](docs/iam-policy.json) and attach to a workload role, not a browser user. See [security and proxy requirements](docs/SECURITY.md) before giving the process access or opening traffic.

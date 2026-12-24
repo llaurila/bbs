@@ -1,0 +1,83 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: Dedicated private BBS storage and runtime access policy
+Parameters:
+  RetentionDays:
+    Type: Number
+    Default: 30
+    MinValue: 1
+    MaxValue: 3650
+    Description: Days to retain noncurrent object versions
+  RuntimeRole:
+    Type: String
+    Default: ''
+    Description: Optional existing dedicated role name (without path or ARN)
+    AllowedPattern: '[a-zA-Z0-9+=,.@_-]{0,64}'
+Conditions:
+  AttachRole: !Not [!Equals [!Ref RuntimeRole, '']]
+Resources:
+  Data:
+    Type: AWS::S3::Bucket
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        IgnorePublicAcls: true
+        BlockPublicPolicy: true
+        RestrictPublicBuckets: true
+      OwnershipControls:
+        Rules:
+          - ObjectOwnership: BucketOwnerEnforced
+      BucketEncryption:
+        ServerSideEncryptionConfiguration:
+          - ServerSideEncryptionByDefault:
+              SSEAlgorithm: AES256
+      VersioningConfiguration:
+        Status: Enabled
+      LifecycleConfiguration:
+        Rules:
+          - Id: OldVersions
+            Status: Enabled
+            NoncurrentVersionExpiration:
+              NoncurrentDays: !Ref RetentionDays
+          - Id: EmptyDeleteMarkers
+            Status: Enabled
+            ExpiredObjectDeleteMarker: true
+  RequireTLS:
+    Type: AWS::S3::BucketPolicy
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      Bucket: !Ref Data
+      PolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Deny
+            Principal: '*'
+            Action: 's3:*'
+            Resource:
+              - !GetAtt Data.Arn
+              - !Sub '${Data.Arn}/*'
+            Condition:
+              Bool:
+                aws:SecureTransport: 'false'
+  RuntimePolicy:
+    Type: AWS::IAM::ManagedPolicy
+    Properties:
+      Roles: !If [AttachRole, [!Ref RuntimeRole], !Ref 'AWS::NoValue']
+      PolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Action: s3:ListBucket
+            Resource: !GetAtt Data.Arn
+          - Effect: Allow
+            Action: [s3:GetObject, s3:PutObject, s3:DeleteObject]
+            Resource: !Sub '${Data.Arn}/*'
+Outputs:
+  Bucket:
+    Value: !Ref Data
+  Region:
+    Value: !Ref AWS::Region
+  PolicyArn:
+    Value: !Ref RuntimePolicy
