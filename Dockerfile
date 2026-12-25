@@ -9,6 +9,7 @@ COPY tsconfig.json tsconfig.build.json ./
 COPY src/ src/
 COPY web/ web/
 COPY templates/ templates/
+COPY scripts/copy-templates.mjs scripts/copy-templates.mjs
 RUN pnpm build
 
 FROM deps AS prod-deps

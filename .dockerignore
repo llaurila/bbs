@@ -3,6 +3,8 @@
 !pnpm-lock.yaml
 !tsconfig.json
 !tsconfig.build.json
+!scripts/
+!scripts/copy-templates.mjs
 !src/
 !src/cli/
 !src/core/

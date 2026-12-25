@@ -37,3 +37,16 @@ jobs:
           BBS_UI: '1'
       - run: docker build -t bbs:ci .
       - run: docker run --rm --network none --read-only bbs:ci node dist/cli/main.js --help
+  windows-preflight:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - uses: pnpm/action-setup@v4
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm preflight

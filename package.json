@@ -8,10 +8,10 @@
     "node": "^24.0.0 || ^26.0.0"
   },
   "scripts": {
-    "lint": "eslint 'src/**/*.ts' 'tests/**/*.ts' 'web/**/*.{ts,tsx}' --no-error-on-unmatched-pattern --max-warnings 0",
+    "lint": "eslint \"src/**/*.ts\" \"tests/**/*.ts\" \"web/**/*.{ts,tsx}\" --no-error-on-unmatched-pattern --max-warnings 0",
     "typecheck": "tsc --noEmit",
     "test": "vitest run --maxWorkers=4 --testTimeout=15000",
-    "build": "tsc -p tsconfig.build.json && mkdir -p dist/templates && cp -R templates/nightwire templates/midnightsun dist/templates/ && vite build web --outDir ../dist/public --emptyOutDir",
+    "build": "tsc -p tsconfig.build.json && node scripts/copy-templates.mjs && vite build web --outDir ../dist/public --emptyOutDir",
     "preflight": "pnpm lint && pnpm typecheck && pnpm build && pnpm test",
     "start": "node dist/server/main.js",
     "setup:aws": "tsc -p tsconfig.build.json && node dist/cli/aws-setup.js",

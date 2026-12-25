@@ -15,7 +15,36 @@ pnpm install --frozen-lockfile
 pnpm build
 ```
 
-For a disposable S3 endpoint, start Moto in a separate terminal using Python with venv support. Keep it on loopback and use only test data. Stopping Moto loses this board.
+### Windows PowerShell
+
+Install Node 24 or 26. Choose one way to get the pinned pnpm version (`10.34.10`):
+
+- If Corepack is installed, enable it and activate pnpm. Some Node versions or distributions do not bundle Corepack; install Corepack separately if needed.
+
+  ```powershell
+  corepack enable
+  corepack prepare pnpm@10.34.10 --activate
+  ```
+
+- Alternatively, install pnpm globally with npm:
+
+  ```powershell
+  npm install --global pnpm@10.34.10
+  ```
+
+Then, from the repository root, run:
+
+```powershell
+pnpm install --frozen-lockfile
+pnpm build
+pnpm preflight
+```
+
+If PowerShell blocks the `pnpm.ps1` shim because of the current execution policy, use `pnpm.cmd` for these commands (for example, `pnpm.cmd install --frozen-lockfile`) rather than changing security policies.
+
+`pnpm preflight` runs lint, strict typecheck, production build and the ordinary test suite; it does not need AWS, Docker or a writable persistent volume. The build includes `dist/templates/nightwire`, `dist/templates/midnightsun` and `dist/public`. Optional browser UI tests require Playwright Chromium; install it with `pnpm exec playwright install chromium`, then set `$env:BBS_UI = '1'` before running `pnpm preflight`. Clear that opt-in afterward with `Remove-Item Env:BBS_UI`. CI runs the UI-enabled preflight and container checks on Linux; its Windows job checks the normal preflight.
+
+For a disposable S3 endpoint, start Moto in a separate terminal using Python with venv support. Keep it on loopback and use only test data. Stopping Moto loses this board. The commands below show the Unix shell form; Windows Python environments and virtual-environment activation paths differ.
 
 ```sh
 python3 -m venv /tmp/bbs-moto

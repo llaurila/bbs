@@ -51,3 +51,9 @@ Coordinator: contracts, tooling, HTTP integration, gates. Isolated worktrees: st
 - Contract: default byte-size/UTC/path table; `--json` preserves the previous array. Paths are terminal-safe and quoted; no storage or domain changes.
 - Ownership: sysop — CLI; QA — focused tests; coordinator — documentation and integration; independent review — Unicode display safety finding fixed and re-reviewed.
 - Node 26.15.1 / pnpm 10.34.10 `pnpm preflight` passed after the fix (204 tests passed, 6 opt-in skipped). No live AWS used.
+
+## Windows build portability
+- Contract: unchanged build outputs, no domain or storage changes; Node-based template copying and cross-shell lint globs replace Unix-only commands.
+- Ownership: coordinator — tooling and integration; delivery — Windows CI and docs; QA — portability tests; independent review — release gate.
+- Windows Node 24.18.0 and Linux Node 26.15.1 container `pnpm preflight` each passed (223 tests, 6 opt-in skips); template bytes matched on Windows. Linux Docker image built and read-only CLI help ran. Independent review and recheck completed with no remaining build blockers; byte-preservation regression coverage added. Remote CI and opt-in UI/local-S3/AWS tests not run.
+- Existing limitation outside the build fix: branding recovery commands use POSIX shell quoting, which may not work in Windows shells.
