@@ -63,7 +63,11 @@ function fixture() {
     const file = await store.readData(path);
     return file && text(file.body);
   }
-  return { store, run, json, output, checkout, put, remote, error };
+  function printed() {
+    expect(log).toHaveBeenCalled();
+    return log.mock.calls.map((call) => String(call[0])).join("\n");
+  }
+  return { store, run, json, output, printed, checkout, put, remote, error };
 }
 
 it.each(["checkout", "commit"])(
@@ -109,6 +113,165 @@ it("lists by prefix, streams exact bytes and checks out nested paths", async () 
       remoteChecked: false,
     })),
   );
+});
+
+it("prints a readable, aligned table in source order without trusting listed names", async () => {
+  const { store, run, printed } = fixture();
+  // LIST can return keys inserted outside the CLI, including non-portable names.
+  const rows = [
+    {
+      path: "notes/z",
+      size: 7,
+      modified: new Date("2024-01-02T03:04:05.006Z"),
+    },
+    {
+      path: 'notes/escape\u001b[31m\n\u202eRTL\u0085quote"\\tail',
+      size: 10000,
+      modified: new Date("2023-12-31T23:59:59.000Z"),
+    },
+    {
+      path: "notes/a b",
+      size: 0,
+      modified: new Date("2001-02-03T04:05:06.007Z"),
+    },
+    {
+      path: "notes/unicode-\u061c-\u200e-\u200f-\u2028-\u2029",
+      size: 42,
+      modified: new Date("2000-01-01T00:00:00.000Z"),
+    },
+  ];
+  const list = vi
+    .spyOn(store, "listData")
+    .mockImplementation(async function* () {
+      yield* rows;
+    });
+
+  await run("list", "notes/");
+  expect(list).toHaveBeenCalledWith("notes/");
+  const lines = printed().trimEnd().split("\n");
+  expect(lines).toHaveLength(rows.length + 1);
+  expect(lines[0]).toMatch(/^\s*SIZE\s+MODIFIED\s+PATH\s*$/);
+  const sizeEnds: number[] = [];
+  rows.forEach((row, index) => {
+    const line = lines[index + 1]!;
+    expect(line).not.toMatch(
+      /[\u0000-\u001f\u007f-\u009f\u061c\u200e\u200f\u2028-\u202e\u2066-\u2069]/,
+    );
+    const match = /^([ ]*)(\d+)[ ]+(\S+)[ ]+(".*")[ ]*$/.exec(line);
+    expect(match).not.toBeNull();
+    const [, padding, size, modified, path] = match!;
+    sizeEnds.push(padding!.length + size!.length);
+    expect(Number(size)).toBe(row.size);
+    expect(modified).toBe(row.modified.toISOString());
+    expect(JSON.parse(path!)).toBe(row.path);
+  });
+  expect(new Set(sizeEnds).size).toBe(1);
+  expect(lines[2]).toContain(
+    '"notes/escape\\u001b[31m\\n\\u202eRTL\\u0085quote\\\"\\\\tail"',
+  );
+
+  expect(lines[4]).toContain(
+    '"notes/unicode-\\u061c-\\u200e-\\u200f-\\u2028-\\u2029"',
+  );
+
+  await run("list", "notes/", "--json");
+  // The legacy JSON output deliberately leaves these five characters raw, while
+  // escaping the older control and bidi cases. Table-only escaping must not
+  // silently change the serialized JSON representation.
+  expect(printed()).toBe(
+    [
+      "[",
+      "  {",
+      '    "path": "notes/z",',
+      '    "size": 7,',
+      '    "modified": "2024-01-02T03:04:05.006Z"',
+      "  },",
+      "  {",
+      '    "path": "notes/escape\\u001b[31m\\n\\u202eRTL\\u0085quote\\\"\\\\tail",',
+      '    "size": 10000,',
+      '    "modified": "2023-12-31T23:59:59.000Z"',
+      "  },",
+      "  {",
+      '    "path": "notes/a b",',
+      '    "size": 0,',
+      '    "modified": "2001-02-03T04:05:06.007Z"',
+      "  },",
+      "  {",
+      '    "path": "notes/unicode-\u061c-\u200e-\u200f-\u2028-\u2029",',
+      '    "size": 42,',
+      '    "modified": "2000-01-01T00:00:00.000Z"',
+      "  }",
+      "]",
+    ].join("\n"),
+  );
+  expect(JSON.parse(printed())).toEqual(
+    rows.map(({ path, size, modified }) => ({
+      path,
+      size,
+      modified: modified.toISOString(),
+    })),
+  );
+});
+
+it("lists a real in-memory prefix and displays a header for empty results", async () => {
+  const { store, put, run, printed } = fixture();
+  await put("notes/one", "one");
+  await put("notes/two words", "12345678");
+  await put("other", "excluded");
+  const rows = [];
+  for await (const row of store.listData("notes/")) rows.push(row);
+
+  await run("list", "notes/");
+  const lines = printed().trimEnd().split("\n");
+  expect(lines).toHaveLength(3);
+  expect(lines[0]).toMatch(/^\s*SIZE\s+MODIFIED\s+PATH\s*$/);
+  rows.forEach((row, index) => {
+    expect(lines[index + 1]).toContain(row.modified.toISOString());
+    expect(lines[index + 1]).toContain(JSON.stringify(row.path));
+  });
+  expect(printed()).not.toContain('"other"');
+
+  await run("list", "notes/", "--json");
+  expect(JSON.parse(printed())).toEqual(
+    rows.map(({ path, size, modified }) => ({
+      path,
+      size,
+      modified: modified.toISOString(),
+    })),
+  );
+  const allRows = [];
+  for await (const row of store.listData("")) allRows.push(row);
+  await run("list");
+  const allLines = printed().trimEnd().split("\n");
+  expect(allLines).toHaveLength(allRows.length + 1);
+  allRows.forEach((row, index) => {
+    expect(allLines[index + 1]).toContain(JSON.stringify(row.path));
+    expect(allLines[index + 1]).toContain(row.modified.toISOString());
+  });
+  await run("list", "--json");
+  expect(JSON.parse(printed())).toEqual(
+    allRows.map(({ path, size, modified }) => ({
+      path,
+      size,
+      modified: modified.toISOString(),
+    })),
+  );
+  await run("list", "missing/");
+  expect(printed().trim()).toMatch(/^SIZE\s+MODIFIED\s+PATH$/);
+  await run("list", "missing/", "--json");
+  expect(JSON.parse(printed())).toEqual([]);
+});
+
+it("advertises list JSON as an option rather than the default", () => {
+  const connect = vi.fn(() => new MemoryStore());
+  const data = createProgram(connect).commands.find(
+    (command) => command.name() === "data",
+  )!;
+  const list = data.commands.find((command) => command.name() === "list")!;
+  const jsonOption = list.options.find((option) => option.long === "--json");
+  expect(jsonOption).toBeDefined();
+  expect(jsonOption!.description).not.toMatch(/default/i);
+  expect(connect).not.toHaveBeenCalled();
 });
 
 it("preserves dirty files and continues a bulk commit after a stale revision", async () => {

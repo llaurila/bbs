@@ -103,12 +103,40 @@ export function registerDataCommands(
   data
     .command("list [prefix]")
     .description("List remote data paths, sizes and modification times")
-    .option("--json", json)
-    .action(async (prefix?: string) => {
+    .option("--json", "Print JSON instead of a table")
+    .action(async (prefix: string | undefined, options: { json?: boolean }) => {
       const rows = [];
       for await (const row of new DataReader(connect()).list(prefix))
         rows.push(row);
-      print(rows);
+      if (options.json) {
+        print(rows);
+        return;
+      }
+      const entries = rows.map((row) => ({
+        size: String(row.size),
+        modified: row.modified.toISOString(),
+        // printable already escapes the other Unicode Bidi_Control characters.
+        path: printable(row.path).replace(
+          /[\u061c\u200e\u200f\u2028\u2029]/g,
+          (character) =>
+            `\\u${character.charCodeAt(0).toString(16).padStart(4, "0")}`,
+        ),
+      }));
+      let sizeWidth = "SIZE".length;
+      let modifiedWidth = "MODIFIED".length;
+      for (const entry of entries) {
+        sizeWidth = Math.max(sizeWidth, entry.size.length);
+        modifiedWidth = Math.max(modifiedWidth, entry.modified.length);
+      }
+      console.log(
+        [
+          `${"SIZE".padStart(sizeWidth)}  ${"MODIFIED".padEnd(modifiedWidth)}  PATH`,
+          ...entries.map(
+            (entry) =>
+              `${entry.size.padStart(sizeWidth)}  ${entry.modified.padEnd(modifiedWidth)}  ${entry.path}`,
+          ),
+        ].join("\n"),
+      );
     });
 
   data

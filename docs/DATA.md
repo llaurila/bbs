@@ -34,7 +34,7 @@ Pass the **absolute working filename** to an editor, binary tool, script or AI a
 
 | `bbs data …` | Effect |
 | --- | --- |
-| `list [prefix] [--json]` | All remote pages, optionally filtered by a literal prefix such as `artwork/`. JSON array of `path`, `size` in bytes and `modified` in UTC. |
+| `list [prefix] [--json]` | All remote pages, optionally filtered by a literal prefix such as `artwork/`. By default, a table shows size in bytes, UTC modification time and escaped, quoted path. With `--json`, returns the existing array of `path`, `size` and `modified`. |
 | `show <path>` | Remote bytes only on stdout, no local copy. Redirect untrusted data to a file rather than a terminal. |
 | `checkout <path>` or `checkout --all` | JSON object or array with `path`, `absolutePath`, `state`; accepts `--json`. Clean copies may refresh. Never overwrites unpublished files or removes unrelated files. Bulk checkout first checks remote names for collisions. A listed object that disappears before download fails rather than becoming a pending create. |
 | `edit <path> [--editor <command>]` | Interactive text workflow. Use checkout and commit for binary editors. |
@@ -44,7 +44,7 @@ Pass the **absolute working filename** to an editor, binary tool, script or AI a
 | `revert <path> [--yes]` | Confirm to restore the saved local baseline, **not** the latest S3 version. For a new tracked file, discard and untrack it. |
 | `delete <path> [--yes]` | Confirm to conditionally delete exactly one remote object. Refuses unpublished local changes. Retains the local copy and baseline; `status --remote` shows the deletion. No wildcards or recursion. |
 
-JSON is the default for list, status and checkout. Use `--` before a name beginning with `-`. Errors go to stderr. Exit 0 indicates success; command errors, conflicts and any failed bulk item return non-zero. Inspect individual results before retrying. No command implicitly deletes a remote object.
+JSON is the default for status and checkout; use `list --json` for machine-readable listings. Use `--` before a name beginning with `-`. Errors go to stderr. Exit 0 indicates success; command errors, conflicts and any failed bulk item return non-zero. Inspect individual results before retrying. No command implicitly deletes a remote object.
 
 ## Workspace and recovery
 
