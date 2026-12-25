@@ -66,3 +66,8 @@ Coordinator: contracts, tooling, HTTP integration, gates. Isolated worktrees: st
 ## Branding UI test synchronization
 - Contract unchanged; QA owned the browser test, coordinator integration, and independent review checked refresh completion and unchanged-response coverage.
 - Windows Node 24.18.0 / pnpm 10.34.10: `BBS_UI=1 pnpm preflight` passed (227 tests, 2 skipped). Remote Ubuntu CI remains to be verified; no AWS or deployment used.
+
+## Cookie notice
+- Contract: anonymous welcome remains accessible; sign-in signals consent to the existing session cookie, with an accessible cookie policy. No additional consent cookie or authentication API changes.
+- Ownership: terminal UI — policy and navigation; QA — HTTP and browser coverage; coordinator — integration and status. Independent review identified a cookie-removal clarification, confirmed the fix and requested a regression assertion.
+- Windows Node 24.18.0 / pnpm 10.34.10: `BBS_UI=1 pnpm preflight` passed (237 tests passed, 2 opt-in skipped). Browser checks cover desktop and 320px keyboard flows. No live AWS or deployment used.

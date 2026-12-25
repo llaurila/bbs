@@ -183,6 +183,22 @@ nav {
   flex-direction: column;
   align-items: flex-start;
 }
+.cookie-policy {
+  margin-top: 1em;
+  text-align: left;
+}
+.cookie-policy summary {
+  min-height: 44px;
+  padding: 0.45em 0.6ch;
+  color: var(--action);
+  font-weight: bold;
+  cursor: pointer;
+}
+.cookie-policy summary:hover,
+.cookie-policy summary:focus-visible {
+  background: var(--highlight);
+  color: var(--bright);
+}
 button,
 a {
   font: inherit;
