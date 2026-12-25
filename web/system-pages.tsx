@@ -53,10 +53,10 @@ function welcomePage({ config, go, about }: PageContext): ReactNode {
         )}
         {about}
       </nav>
-      <CookiePolicy returnTo="welcome" />
       <div className="prompt">
         Your choice <b>:</b> <span aria-hidden="true">█</span>
       </div>
+      <CookiePolicy returnTo="welcome" />
     </>
   );
 }
