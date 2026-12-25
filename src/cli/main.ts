@@ -16,7 +16,9 @@ try {
     console.error(
       error instanceof Fault
         ? error.message
-        : "Command failed. Check AWS_REGION, BBS_S3_BUCKET, prefix, credentials and storage access.",
+        : process.argv[2] === "data"
+          ? "Data operation failed. Check workspace permissions, storage settings and access. A remote change may have completed; check data status --remote before retrying."
+          : "Command failed. Check AWS_REGION, BBS_S3_BUCKET, prefix, credentials and storage access.",
     );
     process.exitCode = 1;
   }

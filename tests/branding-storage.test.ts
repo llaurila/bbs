@@ -395,6 +395,11 @@ describe("branding validation and service", () => {
 });
 
 class RacedStore implements Store {
+  listData: Store["listData"] = (...args) => this.inner.listData(...args);
+  readData: Store["readData"] = (...args) => this.inner.readData(...args);
+  headData: Store["headData"] = (...args) => this.inner.headData(...args);
+  writeData: Store["writeData"] = (...args) => this.inner.writeData(...args);
+  removeData: Store["removeData"] = (...args) => this.inner.removeData(...args);
   constructor(protected readonly inner: Store) {}
   get<T>(key: string) {
     return this.inner.get<T>(key);

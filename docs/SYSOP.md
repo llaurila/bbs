@@ -2,6 +2,10 @@
 
 Build with `pnpm build`, then run `pnpm bbs --help` or `node dist/cli/main.js --help`. Commands use shared services directly; no web process is needed. List, show, get and maintenance results are JSON. Keep administrative output private. For automation invoke `node dist/cli/main.js` directly to avoid package manager output. Exit codes: 0 success, 1 usage/validation/storage failure or declined confirmation, 2 outstanding maintenance findings, 130 interrupted prompt.
 
+## Private files
+
+Use [`data` commands](DATA.md) for arbitrary private files, separately from validated configuration, theme/banner assets and user file areas. `data show` emits raw bytes, not JSON. Use `node dist/cli/main.js` directly for pipes and scripts. No server restart, migration or initial data is required.
+
 ## Bootstrap and configuration
 
 Set `AWS_REGION`, `BBS_S3_BUCKET` and preferably a dedicated `BBS_S3_PREFIX` using the same values as the server. Use standard AWS credentials or a role. See [adapter requirements](ADAPTER.md) for IAM, private bucket and endpoint details. Use an existing empty, dedicated prefix without other writers for first setup. Init does not create a bucket.

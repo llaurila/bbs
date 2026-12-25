@@ -1,4 +1,5 @@
 import { nightwireConfig } from "./config-fixture.js";
+import { probeData } from "./data-probe.js";
 import { randomUUID } from "node:crypto";
 import { Readable } from "node:stream";
 import { text } from "node:stream/consumers";
@@ -32,6 +33,7 @@ it.skipIf(BBS_TEST_AWS_WRITES !== "approved" || !bucket || !region)(
     const stores = clients.map((client) => new S3Store(client, bucket!, root));
     const first = stores[0]!;
     try {
+      await probeData(first);
       const creates = await Promise.all(
         stores.map((s, i) => s.put("record", i)),
       );

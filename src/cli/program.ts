@@ -3,22 +3,13 @@ import { confirm, editor, password } from "@inquirer/prompts";
 import { Command, Option } from "commander";
 import { AuthService } from "../core/auth.js";
 import { registerBrandingCommands } from "./branding.js";
+import { registerDataCommands } from "./data.js";
 import { FileService } from "../core/files.js";
 import { MessageService } from "../core/messages.js";
 import { ConfigService } from "../core/config.js";
 import { Fault, type Store } from "../core/store.js";
 import type { Config } from "../core/types.js";
-
-function printable(value: unknown) {
-  return JSON.stringify(value, null, 2).replace(
-    /[\u007f-\u009f\u202a-\u202e\u2066-\u2069]/g,
-    (c) => `\\u${c.charCodeAt(0).toString(16).padStart(4, "0")}`,
-  );
-}
-
-function print(value: unknown) {
-  console.log(printable(value));
-}
+import { print, printable } from "./output.js";
 
 function field(config: Config, key: string) {
   if (!Object.hasOwn(config, key))
@@ -74,6 +65,7 @@ export function createProgram(
     .exitOverride();
   const service = () => new ConfigService(connect());
   registerBrandingCommands(root, connect);
+  registerDataCommands(root, connect, requireConfirmation);
 
   const config = root.command("config").description("Manage system settings");
   config

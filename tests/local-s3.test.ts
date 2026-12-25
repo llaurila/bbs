@@ -1,4 +1,5 @@
 import { nightwireConfig } from "./config-fixture.js";
+import { probeData } from "./data-probe.js";
 import { randomUUID } from "node:crypto";
 import { Readable } from "node:stream";
 import { buffer } from "node:stream/consumers";
@@ -25,6 +26,7 @@ it.skipIf(!endpoint)(
     const root = randomUUID();
     const store = new S3Store(client, "bbs-local", root);
     try {
+      await probeData(store);
       expect(await store.get("record.json")).toBeUndefined();
       expect(await store.put("record.json", { n: 1 })).toBe(true);
       expect(await store.put("record.json", { n: 2 })).toBe(false);

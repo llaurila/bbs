@@ -120,3 +120,5 @@ In development mode visit <http://127.0.0.1:3000/>. Stop with Ctrl+C.
 **Registration starts open.** Before public launch review
 [security](SECURITY.md) and [production bootstrap](../README.md#production-bootstrap).
 Containers need the same two settings and their own credential integration.
+
+The provisioned policy and `docs/iam-policy.json` already cover [private data management](DATA.md). No stack change is needed. For narrower custom policies, allow listing the effective `data/` prefix on the bucket and GetObject, PutObject and DeleteObject on its objects for the SysOp. Read-only consumers do not need write or delete access to data. Keep the bucket private and prefer versioning for recovery. Initialise a fresh installation **before** publishing data; bootstrap refuses an occupied uninitialised prefix.

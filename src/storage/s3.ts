@@ -2,18 +2,34 @@ import { Readable } from "node:stream";
 import {
   DeleteObjectCommand,
   GetObjectCommand,
+  HeadObjectCommand,
   ListObjectsV2Command,
   PutObjectCommand,
   S3Client,
   type GetObjectCommandOutput,
 } from "@aws-sdk/client-s3";
-import type { ByteRead, Store } from "../core/store.js";
-import { checkedKey, revision, transfer } from "./shared.js";
+import type {
+  ByteRead,
+  ObjectAttributes,
+  ObjectRevision,
+  Store,
+} from "../core/store.js";
+import { checkedKey, dataKey, revision, transfer } from "./shared.js";
+import { dataIdentity } from "./data-identity.js";
 
 async function conditional(write: () => Promise<unknown>, replacing = false) {
-  try {
+  return conditionalResult(async () => {
     await write();
     return true;
+  }, replacing);
+}
+
+async function conditionalResult<T>(
+  write: () => Promise<T>,
+  replacing: boolean,
+): Promise<T | false> {
+  try {
+    return await write();
   } catch (error) {
     const { name, $metadata } = error as {
       name?: string;
@@ -29,6 +45,29 @@ async function conditional(write: () => Promise<unknown>, replacing = false) {
       return false;
     throw error;
   }
+}
+
+function objectRevision({
+  ETag,
+  VersionId,
+}: {
+  ETag?: string;
+  VersionId?: string;
+}): ObjectRevision {
+  const etag = revision(ETag);
+  return VersionId === undefined ? { etag } : { etag, versionId: VersionId };
+}
+
+function missingObject(error: unknown) {
+  const { name, $metadata } = error as {
+    name?: string;
+    $metadata?: { httpStatusCode?: number };
+  };
+  return (
+    name === "NoSuchKey" ||
+    name === "NotFound" ||
+    (name !== "NoSuchBucket" && $metadata?.httpStatusCode === 404)
+  );
 }
 
 export class S3Store implements Store {
@@ -51,13 +90,110 @@ export class S3Store implements Store {
     };
   }
 
+  dataIdentity() {
+    return dataIdentity(this.client, this.bucket, this.root);
+  }
+
+  private dataLocation(path: string) {
+    return { Bucket: this.bucket, Key: dataKey(this.root, path) };
+  }
+
+  async headData(path: string) {
+    try {
+      return objectRevision(
+        await this.client.send(new HeadObjectCommand(this.dataLocation(path))),
+      );
+    } catch (error) {
+      if (!missingObject(error)) throw error;
+    }
+  }
+
+  async readData(path: string) {
+    let object;
+    try {
+      object = await this.client.send(
+        new GetObjectCommand(this.dataLocation(path)),
+      );
+    } catch (error) {
+      if (missingObject(error)) return undefined;
+      throw error;
+    }
+    if (!(object.Body instanceof Readable))
+      throw new Error("Expected Node stream");
+    try {
+      return {
+        ...objectRevision(object),
+        incompleteMetadata: Boolean(object.MissingMeta),
+        body: object.Body,
+        attributes: {
+          contentType: object.ContentType,
+          cacheControl: object.CacheControl,
+          contentDisposition: object.ContentDisposition,
+          contentEncoding: object.ContentEncoding,
+          contentLanguage: object.ContentLanguage,
+          expires: object.Expires,
+          metadata: object.Metadata,
+        },
+      };
+    } catch (error) {
+      object.Body.destroy();
+      throw error;
+    }
+  }
+
+  async writeData(
+    path: string,
+    body: Readable,
+    size: number,
+    attributes: ObjectAttributes,
+    etag?: string,
+  ) {
+    const location = this.dataLocation(path);
+    const condition =
+      etag === undefined ? { IfNoneMatch: "*" } : { IfMatch: revision(etag) };
+    const result = await conditionalResult(
+      () =>
+        transfer(body, size, (Body, abortSignal) =>
+          this.client.send(
+            new PutObjectCommand({
+              ...location,
+              ...condition,
+              Body,
+              ContentLength: size,
+              ContentType: attributes.contentType,
+              CacheControl: attributes.cacheControl,
+              ContentDisposition: attributes.contentDisposition,
+              ContentEncoding: attributes.contentEncoding,
+              ContentLanguage: attributes.contentLanguage,
+              Expires: attributes.expires,
+              Metadata: attributes.metadata,
+            }),
+            { abortSignal },
+          ),
+        ),
+      etag !== undefined,
+    );
+    return result === false ? false : objectRevision(result);
+  }
+
+  async removeData(path: string, etag: string) {
+    const command = new DeleteObjectCommand({
+      ...this.dataLocation(path),
+      IfMatch: revision(etag),
+    });
+    return conditional(() => this.client.send(command), true);
+  }
+
   private async read(
     key: string,
     range?: string,
     ifNoneMatch?: string,
     allowHttp404 = false,
   ): Promise<
-    | { body: NonNullable<GetObjectCommandOutput["Body"]>; etag: string | undefined }
+    | {
+        body: NonNullable<GetObjectCommandOutput["Body"]>;
+        etag: string | undefined;
+      }
     | { kind: "not-modified" }
     | undefined
   > {
@@ -81,7 +217,10 @@ export class S3Store implements Store {
       if ($metadata?.httpStatusCode === 304 || name === "NotModified")
         return { kind: "not-modified" as const };
       if (name === "NoSuchBucket") throw error;
-      if (name === "NoSuchKey" || (allowHttp404 && $metadata?.httpStatusCode === 404))
+      if (
+        name === "NoSuchKey" ||
+        (allowHttp404 && $metadata?.httpStatusCode === 404)
+      )
         return undefined;
       throw error;
     }
@@ -96,7 +235,10 @@ export class S3Store implements Store {
       };
   }
 
-  async readBytes(key: string, maxBytes: number): Promise<ByteRead | undefined> {
+  async readBytes(
+    key: string,
+    maxBytes: number,
+  ): Promise<ByteRead | undefined> {
     const result = await this.readBoundedBytes(key, maxBytes);
     if (result?.kind === "not-modified")
       throw new Error("Unexpected conditional S3 read response");
@@ -221,6 +363,34 @@ export class S3Store implements Store {
 
   async *list(prefix: string) {
     const Prefix = checkedKey(this.root + checkedKey(prefix, true), true);
+    for await (const item of this.entries(Prefix)) {
+      const key = item.Key.slice(this.root.length);
+      if (key.startsWith("data/")) {
+        dataKey(this.root, key.slice("data/".length));
+      } else checkedKey(key);
+      yield { key, etag: revision(item.ETag), modified: item.LastModified };
+    }
+  }
+
+  async *listData(prefix: string) {
+    const start = dataKey(this.root, prefix, true);
+    for await (const item of this.entries(start)) {
+      if (
+        item.Size === undefined ||
+        !Number.isSafeInteger(item.Size) ||
+        item.Size < 0
+      )
+        throw new Error("Malformed S3 object size");
+      // External names are reported verbatim. Direct access revalidates them.
+      yield {
+        path: item.Key.slice(this.root.length + "data/".length),
+        size: item.Size,
+        modified: item.LastModified,
+      };
+    }
+  }
+
+  private async *entries(Prefix: string) {
     let token: string | undefined;
     do {
       const page = await this.client.send(
@@ -231,12 +401,17 @@ export class S3Store implements Store {
         }),
       );
       for (const item of page.Contents ?? []) {
-        if (!item.Key?.startsWith(Prefix) || !item.LastModified)
+        if (!item.Key?.startsWith(Prefix))
+          throw new Error("Malformed S3 list result");
+        if (item.Key.startsWith(this.root + "data/") && item.Key.endsWith("/"))
+          continue;
+        if (!item.LastModified)
           throw new Error("Malformed S3 list result");
         yield {
-          key: checkedKey(item.Key.slice(this.root.length)),
-          etag: revision(item.ETag),
-          modified: item.LastModified,
+          Key: item.Key,
+          LastModified: item.LastModified,
+          Size: item.Size,
+          ETag: item.ETag,
         };
       }
       if (!page.IsTruncated) return;

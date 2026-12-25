@@ -3,12 +3,44 @@ export type Entry<T> = { value: T; etag: string };
 export type ByteRead =
   | { kind: "value"; bytes: Uint8Array; etag: string }
   | { kind: "too-large"; etag: string };
-export interface Store {
+export type ObjectAttributes = {
+  contentType?: string;
+  metadata?: Record<string, string>;
+  cacheControl?: string;
+  contentDisposition?: string;
+  contentEncoding?: string;
+  contentLanguage?: string;
+  expires?: Date;
+};
+export type ObjectRevision = { etag: string; versionId?: string };
+export type DataEntry = { path: string; size: number; modified: Date };
+// Relative names only. Adapters enforce the private data/ namespace independently.
+export interface DataStore {
+  dataIdentity?(): Promise<string>;
+  listData(prefix: string): AsyncIterable<DataEntry>;
+  readData(
+    path: string,
+  ): Promise<
+    | (ObjectRevision & {
+        body: Readable;
+        attributes: ObjectAttributes;
+        incompleteMetadata?: boolean;
+      })
+    | undefined
+  >;
+  headData(path: string): Promise<ObjectRevision | undefined>;
+  writeData(
+    path: string,
+    body: Readable,
+    size: number,
+    attributes: ObjectAttributes,
+    etag?: string,
+  ): Promise<ObjectRevision | false>;
+  removeData(path: string, etag: string): Promise<boolean>;
+}
+export interface Store extends DataStore {
   get<T>(key: string): Promise<Entry<T> | undefined>;
-  readBytes(
-    key: string,
-    maxBytes: number,
-  ): Promise<ByteRead | undefined>;
+  readBytes(key: string, maxBytes: number): Promise<ByteRead | undefined>;
   // Conditional reads use an opaque previously observed ETag. A 304 has no body.
   readBytesIfChanged(
     key: string,

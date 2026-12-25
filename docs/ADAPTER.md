@@ -4,6 +4,8 @@
 
 Use a private general-purpose bucket, Block Public Access, encryption and preferably versioning. Grant `s3:GetObject`, `s3:PutObject`, `s3:DeleteObject` only on the instance objects and `s3:ListBucket` on the bucket scoped appropriately to the prefix. Ensure absent objects produce `NoSuchKey`, not 403 (verify the actual IAM policy). Access failures are never interpreted as absence. Use separate permissions for version recovery. Deletion may leave old versions and delete markers; plan lifecycle and retention accordingly.
 
+The ASCII rule above applies to the root and generated application keys. The separate [data namespace](DATA.md) accepts portable, validated Unicode relative paths; adapters add the root and `data/` themselves. Listings may include nonportable externally created keys. Do not pass these to filesystem APIs.
+
 ## Requests and consistency
 
 - `get` and `download`: one GET, no cache. JSON records are buffered, so keep them small. Consume or destroy returned binary streams and handle stream errors. Recheck authoritative account/session state for revocation; a LIST or previously read object is not authorization. Already in-flight work is not recalled by a later update.
@@ -19,6 +21,8 @@ Send exact sizes 0–1 GiB with a single PUT, not multipart. The adapter checks 
 No transaction spans objects. Write a unique binary before publishing its reference via a single conditional record. Readers must never infer visibility from binary existence. A crash before publication can leave an orphan. Repair belongs to core: inspect candidates in dry run, reconcile operation identity and authoritative state, and fence live publishers before conditional cleanup (or stop all writers). Age alone does not exclude a delayed writer. A crash after publication requires reconciliation, not deletion of a potentially visible binary. The same single-record rule applies to ordered message visibility: sequence allocation alone does not publish a message.
 
 ## Validation
+
+Both integration tests below include `tests/data-probe.ts` inside their disposable root: empty listing, binary creation and GET with attributes, duplicate rejection, replacement with empty bytes, stale PUT and DELETE rejection, conditional deletion and absence. This requires S3 [conditional writes](https://docs.aws.amazon.com/AmazonS3/latest/userguide/conditional-writes.html) and [conditional deletes](https://docs.aws.amazon.com/AmazonS3/latest/userguide/conditional-deletes.html). Do not use an endpoint that ignores these headers. A bodyless HEAD 404 cannot distinguish a missing bucket from a missing key; GET propagates explicit `NoSuchBucket` errors. Verify the bucket separately when diagnosing unexpected absence.
 
 For sequential emulator coverage create a disposable `bbs-local` bucket on a loopback S3 emulator, then run `BBS_TEST_LOCAL_ENDPOINT=http://127.0.0.1:18903 pnpm test tests/local-s3.test.ts` (adjust port). Uses dummy credentials, a random prefix and cleanup. This checks conditional requests and a binary round trip, not atomicity under concurrency on AWS.
 

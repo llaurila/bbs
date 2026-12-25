@@ -36,3 +36,8 @@ Coordinator: contracts, tooling, HTTP integration, gates. Isolated worktrees: st
 ## AWS onboarding
 - Separate create-only CloudFormation setup and runtime adapter check. Guided installation reuses the existing theme validator and CLI.
 - Node 24.24 preflight passed (141 tests, 6 opt-in skips). Template lint, simulated CLI creation/resume and local Moto verification passed. Live AWS provisioning and IAM remain untested.
+
+## SysOp data management
+- Storage: streaming conditional `data/` access and runtime reader. SysOp: per-instance workspace, byte snapshots, commands and editor. QA: CLI integration. Coordinator: contracts, identity, integration and release checks. No migration, startup reads or IAM changes.
+- Independent review and recheck complete: fixed disappearing bulk items, concurrent local saves, incomplete S3 metadata and Unicode collisions. Node 24.24.0 / pnpm 10.34.10 `pnpm preflight` with Chromium and Moto 5.2.7 passed (206 passed, 1 live AWS skipped). Built CLI pseudo-TTY edit and separate-process conflict, revert, refresh and delete passed on Linux.
+- Pending: Windows/macOS CI and explicitly authorised isolated AWS verification. See [data management](DATA.md) for filesystem requirements and recovery.

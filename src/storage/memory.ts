@@ -1,12 +1,12 @@
 import { Readable } from "node:stream";
 import { buffer } from "node:stream/consumers";
-import type { ByteRead, Store } from "../core/store.js";
-import { checkedKey, revision, transfer } from "./shared.js";
+import type { ByteRead, ObjectAttributes, Store } from "../core/store.js";
+import { checkedKey, dataKey, revision, transfer } from "./shared.js";
 
 export class MemoryStore implements Store {
   private objects = new Map<
     string,
-    { data: Buffer; etag: string; modified: Date }
+    { data: Buffer; etag: string; modified: Date; attributes: ObjectAttributes }
   >();
   private version = 0;
 
@@ -19,7 +19,10 @@ export class MemoryStore implements Store {
       };
   }
 
-  async readBytes(key: string, maxBytes: number): Promise<ByteRead | undefined> {
+  async readBytes(
+    key: string,
+    maxBytes: number,
+  ): Promise<ByteRead | undefined> {
     checkedKey(key);
     if (
       !Number.isSafeInteger(maxBytes) ||
@@ -73,26 +76,44 @@ export class MemoryStore implements Store {
     checkedKey(key);
     if (contentType !== "application/json" && contentType !== "image/svg+xml")
       throw new Error("Invalid raw object content type");
-    return this.save(key, Buffer.from(bytes), etag);
+    return Boolean(this.save(key, Buffer.from(bytes), { contentType }, etag));
   }
 
-  private save(key: string, data: Buffer, etag?: string) {
+  private save(
+    key: string,
+    data: Buffer,
+    attributes: ObjectAttributes,
+    etag?: string,
+  ) {
     if (etag !== undefined) revision(etag);
-    if (this.objects.get(checkedKey(key))?.etag !== etag) return false;
+    if (this.objects.get(key)?.etag !== etag) return false;
+    const next = `"${++this.version}"`;
     this.objects.set(key, {
       data,
-      etag: `"${++this.version}"`,
+      etag: next,
+      attributes,
       modified: new Date(),
     });
-    return true;
+    return { etag: next };
   }
 
   async put<T>(key: string, value: T, etag?: string) {
-    return this.save(key, Buffer.from(JSON.stringify(value)), etag);
+    return Boolean(
+      this.save(
+        checkedKey(key),
+        Buffer.from(JSON.stringify(value)),
+        { contentType: "application/json" },
+        etag,
+      ),
+    );
   }
 
   async remove(key: string, etag: string) {
-    const current = this.objects.get(checkedKey(key));
+    return this.deleteIfMatch(checkedKey(key), etag);
+  }
+
+  private deleteIfMatch(key: string, etag: string) {
+    const current = this.objects.get(key);
     revision(etag);
     if (!current) return true;
     return current.etag === etag && this.objects.delete(key);
@@ -108,10 +129,72 @@ export class MemoryStore implements Store {
   }
 
   async upload(key: string, body: Readable, size: number) {
-    checkedKey(key);
-    return transfer(body, size, async (data) =>
-      this.save(key, Buffer.isBuffer(data) ? data : await buffer(data)),
+    return Boolean(
+      await this.writeStream(checkedKey(key), body, size, {
+        contentType: "application/octet-stream",
+      }),
     );
+  }
+
+  private writeStream(
+    key: string,
+    body: Readable,
+    size: number,
+    attributes: ObjectAttributes,
+    etag?: string,
+  ) {
+    if (etag !== undefined) revision(etag);
+    const snapshot = structuredClone(attributes);
+    return transfer(body, size, async (data) =>
+      this.save(
+        key,
+        Buffer.isBuffer(data) ? data : await buffer(data),
+        snapshot,
+        etag,
+      ),
+    );
+  }
+
+  async *listData(prefix: string) {
+    const start = dataKey("", prefix, true);
+    for (const key of [...this.objects.keys()].sort()) {
+      const object = this.objects.get(key);
+      if (object && key.startsWith(start) && !key.endsWith("/"))
+        yield {
+          path: key.slice("data/".length),
+          size: object.data.length,
+          modified: new Date(object.modified),
+        };
+    }
+  }
+
+  async readData(path: string) {
+    const object = this.objects.get(dataKey("", path));
+    if (object)
+      return {
+        etag: object.etag,
+        body: Readable.from(Buffer.from(object.data)),
+        attributes: structuredClone(object.attributes),
+      };
+  }
+
+  async headData(path: string) {
+    const object = this.objects.get(dataKey("", path));
+    if (object) return { etag: object.etag };
+  }
+
+  async writeData(
+    path: string,
+    body: Readable,
+    size: number,
+    attributes: ObjectAttributes,
+    etag?: string,
+  ) {
+    return this.writeStream(dataKey("", path), body, size, attributes, etag);
+  }
+
+  async removeData(path: string, etag: string) {
+    return this.deleteIfMatch(dataKey("", path), etag);
   }
 
   async download(key: string) {
