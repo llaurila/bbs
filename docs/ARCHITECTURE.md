@@ -1,6 +1,6 @@
 # BBS
 
-Node 24 runs two entry points: a Fastify origin serving a Vite-built React client and JSON API, and a standalone Commander CLI. Both construct the same core services with a Store. Only the adapter knows about AWS. Core uses Node streams, crypto, Zod and Argon2. Browser dependencies stop at public data types and pure presentation helpers. All times on disk and wire are UTC ISO strings.
+Node 24 or 26 runs two entry points: a Fastify origin serving a Vite-built React client and JSON API, and a standalone Commander CLI. Both construct the same core services with a Store. Only the adapter knows about AWS. Core uses Node streams, crypto, Zod and Argon2. Browser dependencies stop at public data types and pure presentation helpers. All times on disk and wire are UTC ISO strings.
 
 Store.get returns a value and opaque revision or undefined. Creation requires absence; replacement and deletion require a matching revision. Contention returns false; infrastructure failures throw. Only retry decisions that can be recomputed safely. Reads follow authoritative publication records. Message visibility must be ordered per area; upload publication follows complete binary storage. The API translates expected Faults into status codes and withholds internal errors. No durable local queues or caches.
 

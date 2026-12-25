@@ -6,7 +6,7 @@ description: Set up a new BBS from a clone, guide AWS storage and theme selectio
 1. Gather missing details together. Ask about existing data, hosting, AWS
    region, and a bundled or custom theme. Preserve the user's choices. For
    existing boards use docs/SYSOP.md instead of a fresh installation.
-2. Check Node 24 and the packageManager version in package.json. Run
+2. Check Node 24 or 26 and the packageManager version in package.json. Run
    pnpm install --frozen-lockfile if needed and pnpm build. For a disposable
    offline trial follow the README loopback Moto instructions in an isolated
    shell using dummy credentials. Never carry emulator variables into AWS.

@@ -5,7 +5,7 @@
   "version": "1.0.0",
   "packageManager": "pnpm@10.34.10",
   "engines": {
-    "node": ">=24 <25"
+    "node": "^24.0.0 || ^26.0.0"
   },
   "scripts": {
     "lint": "eslint 'src/**/*.ts' 'tests/**/*.ts' 'web/**/*.{ts,tsx}' --no-error-on-unmatched-pattern --max-warnings 0",

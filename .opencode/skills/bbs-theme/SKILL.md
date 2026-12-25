@@ -35,7 +35,7 @@ read the target first and retain unspecified settings. No credentials are needed
 
 ## Verify and hand off
 
-With Node 24 and pinned pnpm dependencies installed, run `pnpm build`, then
+With Node 24 or 26 and pinned pnpm dependencies installed, run `pnpm build`, then
 `node .opencode/skills/bbs-theme/scripts/check.mjs templates/<slug>`.
 This runs the real CLI init in memory. Fix validation failures locally and retry.
 Inspect the validated SVG at normal and narrow widths if a viewer is available;

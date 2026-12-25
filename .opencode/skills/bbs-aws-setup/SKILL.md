@@ -11,7 +11,7 @@ installation. For Finland suggest Stockholm (eu-north-1). For an existing
 installation stop before creating resources or initialising. For an interrupted
 setup recover using the original account, region and stack with --resume.
 
-Check Node 24, pinned pnpm, installed dependencies and AWS CLI v2. Offer the
+Check Node 24 or 26, pinned pnpm, installed dependencies and AWS CLI v2. Offer the
 official links in the guide if needed. Let the operator complete browser login
 in their own terminal. Never request keys, tokens, browser codes or credentials,
 read credential files, dump the environment or put secrets in chat or logs.

@@ -8,7 +8,7 @@ agent. For existing buckets or shared prefixes see [manual setup](../README.md#p
 
 You need an [AWS account](https://aws.amazon.com/), a current
 [AWS CLI v2](https://docs.aws.amazon.com/cli/latest/userguide/getting-started-install.html),
-Node 24 and pnpm 10.34.10. Use a non-root identity authorised to create and
+Node 24 or 26 and pnpm 10.34.10. Use a non-root identity authorised to create and
 describe CloudFormation stacks, configure private S3 buckets and policies,
 and create IAM managed policies. Attaching a role also requires permission
 to attach and detach policies. If your organisation manages AWS, ask its

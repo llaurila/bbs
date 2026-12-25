@@ -4,11 +4,11 @@ A keyboard-first, browser-based bulletin board for a small community. Register a
 
 ![Nightwire welcome screen with pixel skyline and keyboard shortcuts for login, registration and help](docs/welcome.png)
 
-One stateless Node 24 process serves the React/Vite build and Fastify API. A standalone SysOp CLI shares the TypeScript services, not the HTTP layer. Private S3 objects hold all durable state, including sessions. Conditional writes coordinate web and CLI operations; no database, volume or background worker is required. See [architecture](docs/ARCHITECTURE.md), [API contracts](docs/CONTRACTS.md) and [storage and recovery](docs/STORAGE.md).
+One stateless Node 24 or 26 process serves the React/Vite build and Fastify API. A standalone SysOp CLI shares the TypeScript services, not the HTTP layer. Private S3 objects hold all durable state, including sessions. Conditional writes coordinate web and CLI operations; no database, volume or background worker is required. See [architecture](docs/ARCHITECTURE.md), [API contracts](docs/CONTRACTS.md) and [storage and recovery](docs/STORAGE.md).
 
 ## Local development without AWS
 
-Use Node 24 and the exact pnpm version in `package.json` (e.g. `corepack enable` with Corepack installed, or `npm install --global pnpm@10.34.10` in a Node 24 environment). From the repository root:
+Use Node 24 or 26 and the exact pnpm version in `package.json` (e.g. `corepack enable` with Corepack installed, or `npm install --global pnpm@10.34.10` in a supported Node environment). From the repository root:
 
 ```sh
 pnpm install --frozen-lockfile

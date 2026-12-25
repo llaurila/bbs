@@ -1,4 +1,4 @@
-FROM docker.io/library/node:24-bookworm-slim AS deps
+FROM docker.io/library/node:26-bookworm-slim AS deps
 WORKDIR /app
 COPY package.json pnpm-lock.yaml ./
 RUN npm install --global "$(node -p 'require("./package.json").packageManager')"
@@ -14,7 +14,7 @@ RUN pnpm build
 FROM deps AS prod-deps
 RUN pnpm install --prod --frozen-lockfile
 
-FROM docker.io/library/node:24-bookworm-slim AS runtime
+FROM docker.io/library/node:26-bookworm-slim AS runtime
 WORKDIR /app
 ENV NODE_ENV=production
 COPY --from=prod-deps /app/package.json ./

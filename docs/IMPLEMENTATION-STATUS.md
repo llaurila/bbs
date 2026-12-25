@@ -1,6 +1,6 @@
 # Implementation status
 
-Node 24.24 / pnpm 10.34.10. Local validation uses isolated storage, not AWS.
+Node 24.24 / pnpm 10.34.10. Node 26 support enabled; local validation uses isolated storage, not AWS.
 
 ## Gates
 - A: reviewed, preflight passed (20 passed / 2 opt-in skipped). Moto binary and CAS test passed separately; CLI init preserved a changed timezone across processes.
