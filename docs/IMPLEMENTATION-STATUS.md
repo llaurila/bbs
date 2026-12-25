@@ -62,3 +62,7 @@ Coordinator: contracts, tooling, HTTP integration, gates. Isolated worktrees: st
 - Ownership: delivery — README; coordinator — isolated Windows validation and integration; independent review — safety.
 - Windows Node 24.18.0 / Python 3.14.6 / Moto 5.2.7: preflight passed (223 tests, 6 skipped); loopback bucket creation, CLI initialization and configuration, local S3 test (1 passed) and HTTP startup (200) passed. Bucket creation, init and local S3 test also passed in Windows PowerShell 5.1. Explicit boto3 region fixed a locally observed region mismatch.
 - Review found inherited production mode could expose the development server and an inherited S3 prefix could alter the namespace; documentation adds environment guards. No AWS or deployment used. Moto does not prove AWS concurrency semantics.
+
+## Branding UI test synchronization
+- Contract unchanged; QA owned the browser test, coordinator integration, and independent review checked refresh completion and unchanged-response coverage.
+- Windows Node 24.18.0 / pnpm 10.34.10: `BBS_UI=1 pnpm preflight` passed (227 tests, 2 skipped). Remote Ubuntu CI remains to be verified; no AWS or deployment used.

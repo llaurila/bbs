@@ -76,16 +76,22 @@ it.skipIf(process.env.BBS_UI !== "1").each([
         ...nightwireTheme,
         colors: { ...nightwireTheme.colors, primary: "#ffcc88" },
       };
+      const refreshedTheme = {
+        ...changedTheme,
+        colors: { ...changedTheme.colors, highlight: "#123456" },
+      };
       await page.route("**/api/home", async (route) => {
         homeRequests += 1;
         const updatedConfig =
-          homeRequests <= 2
+          homeRequests === 1
             ? config("Nightwire BBS", "nightwire_one")
-            : homeRequests === 3
-              ? config(longName, "nightwire_one")
-              : homeRequests === 4
-                ? config(longName, "nightwire_one", changedTheme)
-                : config(longName, "opaque-two", changedTheme);
+            : homeRequests === 2
+              ? config("Nightwire BBS refreshed", "nightwire_one")
+              : homeRequests === 3
+                ? config(longName, "nightwire_one")
+                : homeRequests === 4
+                  ? config(longName, "nightwire_one", changedTheme)
+                  : config(longName, "opaque-two", refreshedTheme);
         await route.fulfill({
           contentType: "application/json",
           body: JSON.stringify({ config: updatedConfig, user: null }),
@@ -124,7 +130,7 @@ it.skipIf(process.env.BBS_UI !== "1").each([
       expect(await page.locator("header").textContent()).toContain(
         "Nightwire BBS",
       );
-      expect(await page.title()).toBe("Welcome • Nightwire BBS");
+      await expect.poll(() => page.title()).toBe("Welcome • Nightwire BBS");
       expect(
         await page.evaluate(() =>
           getComputedStyle(document.documentElement).getPropertyValue("--primary").trim(),
@@ -139,13 +145,19 @@ it.skipIf(process.env.BBS_UI !== "1").each([
         document.dispatchEvent(new Event("visibilitychange")),
       );
       await expect.poll(() => homeRequests).toBe(2);
+      // A distinct visible name proves this refresh was applied before another
+      // visibility event; request arrival alone does not mean fulfillment.
+      await expect.poll(() => page.title()).toBe("Welcome • Nightwire BBS refreshed");
+      expect(await page.locator("header").textContent()).toContain(
+        "Nightwire BBS refreshed",
+      );
       await expect.poll(() => bannerRevisions.length).toBe(1);
 
       await page.evaluate(() =>
         document.dispatchEvent(new Event("visibilitychange")),
       );
       await expect.poll(() => homeRequests).toBe(3);
-      expect(await page.title()).toBe(`Welcome • ${longName}`);
+      await expect.poll(() => page.title()).toBe(`Welcome • ${longName}`);
       expect(await page.locator("header").textContent()).toContain(longName);
       expect(
         await page.evaluate(() =>
@@ -162,8 +174,8 @@ it.skipIf(process.env.BBS_UI !== "1").each([
       );
       await expect.poll(() => homeRequests).toBe(4);
       expect(await page.title()).toBe(`Welcome • ${longName}`);
-      expect(
-        await page.evaluate(() =>
+      await expect.poll(() =>
+        page.evaluate(() =>
           getComputedStyle(document.documentElement).getPropertyValue("--primary").trim(),
         ),
       ).toBe("#ffcc88");
@@ -176,10 +188,18 @@ it.skipIf(process.env.BBS_UI !== "1").each([
       const nickname = page.getByLabel("Nickname");
       await nickname.waitFor();
       await nickname.fill("draft-name");
+      await expect.poll(() => page.title()).toBe(`Register • ${longName}`);
       await page.evaluate(() =>
         document.dispatchEvent(new Event("visibilitychange")),
       );
       await expect.poll(() => homeRequests).toBe(5);
+      // The changed highlight is visible on the editor even though its banner
+      // is not mounted, proving the new revision was applied before leaving it.
+      await expect.poll(() =>
+        page.evaluate(() =>
+          getComputedStyle(document.documentElement).getPropertyValue("--highlight").trim(),
+        ),
+      ).toBe("#123456");
       await page.getByRole("heading", { level: 1, name: "Register" }).waitFor();
       expect(await nickname.inputValue()).toBe("draft-name");
       expect(
