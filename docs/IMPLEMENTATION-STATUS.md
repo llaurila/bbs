@@ -32,6 +32,7 @@ Coordinator: contracts, tooling, HTTP integration, gates. Isolated worktrees: st
 - Before refactoring: characterization tests passed (7 unit tests and 2 desktop/mobile browser tests); implementation files were unchanged.
 - Refactors complete in banner, message-page, system-page and dispatch code; interfaces and configuration unchanged.
 - Node 24.24: preflight passed (73 tests passed, 4 opt-in skipped); separate desktop/mobile browser tests passed (2). Independent diff review found no issues.
+- Follow-up: system screens split into `web/system-pages/` modules. Component AST comparison with HEAD, cookie-policy browser tests (6), and Windows `pnpm preflight` passed (227 tests passed, 12 skipped). Independent review found no confirmed issues.
 
 ## AWS onboarding
 - Separate create-only CloudFormation setup and runtime adapter check. Guided installation reuses the existing theme validator and CLI.

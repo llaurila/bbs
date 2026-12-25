@@ -19,7 +19,7 @@ import { request, Failure, Key, useKeys } from "./terminal.js";
 import { areaPage } from "./area-pages.js";
 import { filePage } from "./file-pages.js";
 import { messagePage } from "./message-pages.js";
-import { systemPage } from "./system-pages.js";
+import { systemPage } from "./system-pages/index.js";
 import {
   filesPath,
   path,
