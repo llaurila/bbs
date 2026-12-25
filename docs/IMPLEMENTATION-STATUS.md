@@ -57,3 +57,8 @@ Coordinator: contracts, tooling, HTTP integration, gates. Isolated worktrees: st
 - Ownership: coordinator — tooling and integration; delivery — Windows CI and docs; QA — portability tests; independent review — release gate.
 - Windows Node 24.18.0 and Linux Node 26.15.1 container `pnpm preflight` each passed (223 tests, 6 opt-in skips); template bytes matched on Windows. Linux Docker image built and read-only CLI help ran. Independent review and recheck completed with no remaining build blockers; byte-preservation regression coverage added. Remote CI and opt-in UI/local-S3/AWS tests not run.
 - Existing limitation outside the build fix: branding recovery commands use POSIX shell quoting, which may not work in Windows shells.
+
+## Windows local Moto
+- Ownership: delivery — README; coordinator — isolated Windows validation and integration; independent review — safety.
+- Windows Node 24.18.0 / Python 3.14.6 / Moto 5.2.7: preflight passed (223 tests, 6 skipped); loopback bucket creation, CLI initialization and configuration, local S3 test (1 passed) and HTTP startup (200) passed. Bucket creation, init and local S3 test also passed in Windows PowerShell 5.1. Explicit boto3 region fixed a locally observed region mismatch.
+- Review found inherited production mode could expose the development server and an inherited S3 prefix could alter the namespace; documentation adds environment guards. No AWS or deployment used. Moto does not prove AWS concurrency semantics.
