@@ -82,29 +82,24 @@ export function createProgram(
     .action(async (key: string, value: string) => {
       await service().update((c) => set(c, key, value));
     });
-  for (const key of ["motd", "welcome"] as const) {
-    root
-      .command(key)
-      .description(`Manage ${key} text`)
-      .command("edit [text]")
-      .description("Supply text or open your editor")
-      .action(async (text?: string) => {
-        const settings = service();
-        const previous = (await settings.read())[key];
-        if (text === undefined && !process.stdin.isTTY)
-          throw new Fault(400, "Provide text or use an interactive terminal");
-        const value =
-          text ?? (await editor({ message: `Edit ${key}`, default: previous }));
-        await settings.update((c) => {
-          if (c[key] !== previous)
-            throw new Fault(
-              409,
-              "Text changed while editing; review and retry",
-            );
-          return { ...c, [key]: value };
-        });
+  root
+    .command("welcome")
+    .description("Manage welcome text")
+    .command("edit [text]")
+    .description("Supply text or open your editor")
+    .action(async (text?: string) => {
+      const settings = service();
+      const previous = (await settings.read()).welcome;
+      if (text === undefined && !process.stdin.isTTY)
+        throw new Fault(400, "Provide text or use an interactive terminal");
+      const value =
+        text ?? (await editor({ message: "Edit welcome", default: previous }));
+      await settings.update((c) => {
+        if (c.welcome !== previous)
+          throw new Fault(409, "Text changed while editing; review and retry");
+        return { ...c, welcome: value };
       });
-  }
+    });
   for (const kind of ["message", "file"] as const) {
     const key = `${kind}Areas` as const;
     const areas = root

@@ -88,7 +88,9 @@ directory under `templates/` and checks it in memory without AWS credentials.
 Open its `banner.svg` to preview. To recheck by hand, run `pnpm build` then
 `node .opencode/skills/bbs-theme/scripts/check.mjs templates/harbour-lights`
 using your actual folder name. Use that folder with `init --template` for a new
-board. For an existing board use [SysOp commands](docs/SYSOP.md) instead.
+board. For an existing board use [SysOp commands](docs/SYSOP.md) instead. MOTDs
+are separate from configuration: publish one candidate per line at `data/motd.txt`
+with `bbs data` commands. No file or no non-empty lines means no MOTD.
 
 ### Docker alternative
 

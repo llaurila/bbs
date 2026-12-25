@@ -3,7 +3,12 @@ import type { Config, PublicConfig, Theme, User } from "../core/types.js";
 // Explicit allowlists: extending a storage schema cannot accidentally expose a field.
 export function publicConfig(
   config: Config,
-  branding: { theme: Theme | null; bannerRevision: string | null } = {
+  branding: {
+    motd?: string;
+    theme: Theme | null;
+    bannerRevision: string | null;
+  } = {
+    motd: "",
     theme: null,
     bannerRevision: null,
   },
@@ -13,7 +18,6 @@ export function publicConfig(
     description,
     sysop,
     welcome,
-    motd,
     timezone,
     registration,
     maintenance,
@@ -25,7 +29,7 @@ export function publicConfig(
     description,
     sysop,
     welcome,
-    motd,
+    motd: branding.motd ?? "",
     timezone,
     registration,
     maintenance,

@@ -40,6 +40,7 @@ it("only publishes public fields from home records", () => {
   const account = { ...home.user!, realName: "Private", hash: "Private" };
   const settings = {
     ...home.config,
+    motd: "Legacy private setting",
     version: 1 as const,
     sessionHours: 1,
     messageAreas: [],
@@ -51,6 +52,7 @@ it("only publishes public fields from home records", () => {
   expect(publicUser(account)).toEqual(home.user);
   expect(
     publicConfig(settings, {
+      motd: home.config.motd,
       theme: home.config.theme,
       bannerRevision: home.config.bannerRevision,
     }),

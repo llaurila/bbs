@@ -39,6 +39,28 @@ describe("configuration", () => {
     expect(await config.read()).toEqual(saved);
   });
 
+  it("accepts legacy stored MOTD but strips it only on an explicit update", async () => {
+    const { store, config } = fixture();
+    const current = nightwireConfig();
+    await store.put("config/system.json", {
+      ...current,
+      motd: "Old inline text",
+    });
+
+    expect(await config.read()).toEqual(current);
+    expect((await store.get("config/system.json"))?.value).toHaveProperty(
+      "motd",
+      "Old inline text",
+    );
+    expect(await config.init(nightwireConfig())).toBe(false);
+
+    await config.update((c) => ({ ...c, name: "Updated BBS" }));
+    expect(await config.read()).toMatchObject({ name: "Updated BBS" });
+    expect((await store.get("config/system.json"))?.value).not.toHaveProperty(
+      "motd",
+    );
+  });
+
   it("generates fresh area IDs while preserving every packaged template value", () => {
     const template = sortedNightwireTemplate();
     const first = nightwireConfig();
@@ -198,7 +220,9 @@ describe("configuration", () => {
     const log = vi.spyOn(console, "log").mockImplementation(() => {});
     await run("init", "--template", "./templates/nightwire");
     await run("welcome", "edit", "Hello\nthere");
-    await run("motd", "edit", "News");
+    expect(
+      program(new MemoryStore()).commands.map((command) => command.name()),
+    ).not.toContain("motd");
     for (const [key, value] of Object.entries({
       registration: "false",
       sessionHours: "48",
@@ -207,7 +231,6 @@ describe("configuration", () => {
       await run("config", "set", key, value);
     expect(await config.read()).toMatchObject({
       welcome: "Hello\nthere",
-      motd: "News",
       registration: false,
       sessionHours: 48,
       allowedExtensions: ["zip", "txt"],
@@ -221,6 +244,7 @@ describe("configuration", () => {
     for (const key of [
       "version",
       "fileAreas",
+      "motd",
       "constructor",
       "__proto__",
       "registration",

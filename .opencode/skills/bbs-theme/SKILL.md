@@ -18,8 +18,10 @@ read the target first and retain unspecified settings. No credentials are needed
 - For new work copy only system.json and theme.json from templates/nightwire
   or templates/midnightsun. Edit as JSON, not by shell substitution. Set
   `name` and `sysop` (nonempty, up to 120 characters each) and `timezone`.
-  Rewrite description, welcome and motd to match the board. Preserve policy,
-  limits and ID-free areas unless asked otherwise. SysOp here is not an account.
+  Rewrite description and welcome to match the board. Preserve policy,
+  limits and ID-free areas unless asked otherwise. Do not set a MOTD in
+  `system.json`: MOTD content belongs only at private `data/motd.txt` and
+  templates must not seed it. SysOp here is not an account.
 - Design theme.json as a complete version 1 palette. Keep exactly the example
   keys with #RRGGBB values. Check legibility of text, muted, hotkey and error
   against background and surface, barText against bar, and text on input and

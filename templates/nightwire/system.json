@@ -4,7 +4,6 @@
   "description": "A bulletin board for the night shift.",
   "sysop": "SysOp",
   "welcome": "Welcome to Nightwire.",
-  "motd": "Share your latest project in General Discussion.",
   "timezone": "UTC",
   "registration": true,
   "maintenance": false,

@@ -4,7 +4,6 @@
   "description": "Where the sun never sets and the modem never sleeps.",
   "sysop": "SysOp",
   "welcome": "Welcome to Midnight Sun BBS.",
-  "motd": "Pull up a chair on The Jetty and tell us where you’re calling from.",
   "timezone": "Europe/Helsinki",
   "registration": true,
   "maintenance": false,

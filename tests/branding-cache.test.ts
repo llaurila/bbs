@@ -71,7 +71,6 @@ const install = async (store: MemoryStore) => {
     description: "",
     sysop: "SysOp",
     welcome: "",
-    motd: "",
     timezone: "UTC",
     registration: true,
     maintenance: false,

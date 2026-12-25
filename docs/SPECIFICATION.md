@@ -400,7 +400,6 @@ Support at least:
 - BBS description.
 - SysOp display name.
 - Welcome message.
-- Message of the day (MOTD).
 - Timezone.
 - Whether public registration is enabled.
 - Maximum message length.
@@ -417,6 +416,10 @@ Configuration changes made through the CLI should become visible to the running 
 
 Security-critical changes must take effect without relying on stale configuration caches.
 
+### Message of the day
+
+The optional MOTD is stored privately as `<prefix>/data/motd.txt` and managed only through the `bbs data` commands. No file, an empty file or a file containing only empty/whitespace-only lines gives no MOTD. For every `/home` response, randomly select one non-empty line and display it as plain text. Do not interpret the line as HTML or Markdown. Bound each line to 64 KiB of UTF-8 bytes (excluding LF, including CR in CRLF); fail the home request on an overlong line or storage error instead of silently omitting content. Existing `config/system.json` legacy `motd` fields are accepted for compatibility, ignored and not migrated. Templates must not include a MOTD default or automatically seed `data/motd.txt`.
+
 ## 9. SysOp command-line tools
 
 Implement an administrative CLI using an established Node.js command-line library.
@@ -432,7 +435,6 @@ bbs config show
 bbs config get <key>
 bbs config set <key> <value>
 
-bbs motd edit
 bbs welcome edit
 
 bbs users list

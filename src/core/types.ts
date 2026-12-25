@@ -11,7 +11,6 @@ export interface Config {
   description: string;
   sysop: string;
   welcome: string;
-  motd: string;
   timezone: string;
   registration: boolean;
   maintenance: boolean;
@@ -57,6 +56,7 @@ export type PublicConfig = Omit<
   | "allowedExtensions"
   | "blockedExtensions"
 > & {
+  motd: string;
   theme: Theme | null;
   bannerRevision: string | null;
 };

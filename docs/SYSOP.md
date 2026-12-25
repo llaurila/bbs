@@ -4,7 +4,11 @@ Build with `pnpm build`, then run `pnpm bbs --help` or `node dist/cli/main.js --
 
 ## Private files
 
-Use [`data` commands](DATA.md) for arbitrary private files, separately from validated configuration, theme/banner assets and user file areas. `data show` emits raw bytes, not JSON. Use `node dist/cli/main.js` directly for pipes and scripts. No server restart, migration or initial data is required.
+Use [`data` commands](DATA.md) for arbitrary private files, separately from validated configuration, theme/banner assets and user file areas. `data show` emits raw bytes, not JSON. Use `node dist/cli/main.js` directly for pipes and scripts. No server restart or migration is required.
+
+## Message of the day
+
+Store the MOTD candidates at the private installation-data object `data/motd.txt`. Use `bbs data edit motd.txt` for an interactive editor workflow, or `checkout`, `commit`, `show`, `status` and `delete` as described in [data management](DATA.md). If the object is absent, empty or contains no non-empty lines, the BBS shows no MOTD. Each `/home` response randomly selects one non-empty line and returns it as plain text. A line exceeding 64 KiB of UTF-8 bytes causes home requests to fail; see [data management](DATA.md) for the limit and recovery. Existing `system.json` legacy `motd` values are accepted for compatibility and ignored; they are not migrated. There is no template default or automatic seeding.
 
 ## Bootstrap and configuration
 
@@ -21,7 +25,6 @@ pnpm bbs config set timezone Europe/Helsinki
 pnpm bbs config set allowedExtensions zip,txt
 pnpm bbs config set blockedExtensions ''
 pnpm bbs welcome edit 'Welcome to our board!'
-pnpm bbs motd edit
 ```
 
 `--template` is required on every init. Supply an absolute path or a directory relative to the working directory. Init validates `system.json`, `theme.json` and `banner.svg` from that directory before writing. `system.json` defines the initial settings and example areas. The CLI loads it and conditionally creates `config/system.json` first, assigning fresh immutable IDs to its areas; the core validates and persists the resulting configuration without reading local files. The running server reads configuration from S3, not from the template. Only the invocation that confirms it created the system record seeds theme and artwork, create-only; successful assets are never rolled back. If an asset seed is missing or uncertain, init exits non-zero and prints recovery commands. Repeating init on a valid installation is read-only and reports missing assets rather than restoring them. A nonempty prefix missing its settings or an invalid schema stops initialization. Do not delete the settings to reset the system: area IDs connect content to its messages and files. Enable versioning, back up the entire prefix and restore consistent versions with writers stopped; verify with `config show` before restart.
@@ -39,7 +42,7 @@ The build and container include `dist/templates/midnightsun/` and `dist/template
 
 Theme JSON is version 1 with exactly the documented `colors` keys and `#RRGGBB` values (maximum 8 KiB). Check text, focus, disabled and error contrast in every screen after import; preserve clear visible focus. Banner artwork is UTF-8 static SVG up to 512 KiB with a positive finite viewBox. Supported artwork uses basic shapes, text, paths, groups, transforms and local gradients. Scripts, event handlers, animation, stylesheets, arbitrary font-family values, style attributes, embedded HTML, DTD/entities and external or data URL references are rejected. Only the validator's fixed font-family allowlist (including `monospace`) and supported text metrics are accepted. Prompt for compatible artwork: “Create a static SVG banner, 320×128 viewBox, using only paths, groups, basic shapes, local gradients and allowlisted static text metrics (use `font-family=\"monospace\"` if needed). No CSS, style attributes, scripts, animation, external/data URLs, embedded HTML, DTDs or entities. Keep all content inside the viewBox and use crisp pixel edges.”
 
-`config set` takes one value. `name` and `sysop` are nonempty labels up to 120 characters; `description` permits 1000, `welcome` and `motd` 10000. Omit the argument to `welcome edit` or `motd edit` for an interactive editor. Use a supported timezone, `true` or `false` for `maintenance` and `registration`, positive integers for `sessionHours` (≤8760), `maxUploadBytes` (≤1073741824) and `maxMessageLength` (≤100000). Extensions are comma-separated and saved lowercase without leading dots; use an empty string to clear. `version` and area arrays cannot be set directly.
+`config set` takes one value. `name` and `sysop` are nonempty labels up to 120 characters; `description` permits 1000 and `welcome` 10000. Omit the argument to `welcome edit` for an interactive editor. The MOTD is not a configuration setting or `config`/`welcome` workflow: manage it only as private data at `data/motd.txt` using `bbs data` commands. Use a supported timezone, `true` or `false` for `maintenance` and `registration`, positive integers for `sessionHours` (≤8760), `maxUploadBytes` (≤1073741824) and `maxMessageLength` (≤100000). Extensions are comma-separated and saved lowercase without leading dots; use an empty string to clear. `version` and area arrays cannot be set directly.
 
 ```sh
 pnpm bbs message-areas list

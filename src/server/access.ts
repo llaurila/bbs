@@ -2,6 +2,7 @@ import type { FastifyInstance, FastifyRequest } from "fastify";
 import { z } from "zod";
 import { ConfigService } from "../core/config.js";
 import { BrandingService } from "../core/branding.js";
+import { MotdService } from "../core/motd.js";
 import { Fault } from "../core/store.js";
 import type { User } from "../core/types.js";
 import { publicConfig, publicUser } from "./public.js";
@@ -29,6 +30,7 @@ export function access(
   auth: Accounts,
   branding: Pick<BrandingService, "readTheme" | "readBanner">,
   production: boolean,
+  motd: Pick<MotdService, "read"> = { read: async () => "" },
 ) {
   const cookie = production ? "__Host-bbs" : "bbs";
   const options = {
@@ -80,9 +82,10 @@ export function access(
       );
     return actor;
   }
-  app.get("/api/home", async (req, res) => {
-    const [stored, themeResult, bannerResult] = await Promise.all([
+  app.get("/api/home", perMinute(120), async (req, res) => {
+    const [stored, motdText, themeResult, bannerResult] = await Promise.all([
       settings.read(),
+      motd.read(),
       branding
         .readTheme()
         .then((theme) => ({ theme }))
@@ -93,6 +96,7 @@ export function access(
         .catch(() => ({ banner: null })),
     ]);
     const config = publicConfig(stored, {
+      motd: motdText,
       theme: themeResult.theme,
       bannerRevision: bannerResult.banner?.revision ?? null,
     });

@@ -46,7 +46,7 @@ pnpm bbs theme import ./theme.json
 pnpm bbs banner import ./banner.svg
 ```
 
-Each import validates before publication, replaces only its own object and works without a running HTTP server. Require a valid installation. Use conditional creation or the observed ETag for replacement. On conflict, report the change and require an explicit retry. Invalid input must leave the published version intact. Provide useful validation errors without printing asset contents. No automatic changes to welcome copy, MOTD or other settings.
+Each import validates before publication, replaces only its own object and works without a running HTTP server. Require a valid installation. Use conditional creation or the observed ETag for replacement. On conflict, report the change and require an explicit retry. Invalid input must leave the published version intact. Provide useful validation errors without printing asset contents. No automatic changes to welcome copy or other settings. MOTD content is managed separately at `data/motd.txt` with `bbs data` commands; branding imports do not create or change it.
 
 ## Theme format
 

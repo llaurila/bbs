@@ -402,6 +402,22 @@ describe("system page characterization", () => {
     });
   });
 
+  it("shows a selected MOTD as plain text and omits it when absent", () => {
+    const screen = { title: "Main menu" as const };
+    const present = markup(
+      systemPage(
+        context({ config: { ...config, motd: "<script>alert(1)</script>" } }),
+        screen,
+      ),
+    );
+    expect(present).toContain("&lt;script&gt;alert(1)&lt;/script&gt;");
+    expect(present).not.toContain("<script>");
+    const absent = markup(
+      systemPage(context({ config: { ...config, motd: "" } }), screen),
+    );
+    expect(absent).not.toContain('<p class="plain">');
+  });
+
   it("shows main-menu counts and invokes message-board, file-area and logout callbacks", async () => {
     const boards = vi.fn(async () => {});
     const areas = vi.fn(async () => {});

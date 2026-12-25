@@ -42,6 +42,11 @@ Coordinator: contracts, tooling, HTTP integration, gates. Isolated worktrees: st
 - Independent review and recheck complete: fixed disappearing bulk items, concurrent local saves, incomplete S3 metadata and Unicode collisions. Node 24.24.0 / pnpm 10.34.10 `pnpm preflight` with Chromium and Moto 5.2.7 passed (206 passed, 1 live AWS skipped). Built CLI pseudo-TTY edit and separate-process conflict, revert, refresh and delete passed on Linux.
 - Pending: Windows/macOS CI and explicitly authorised isolated AWS verification. See [data management](DATA.md) for filesystem requirements and recovery.
 
+## MOTD data-file change
+- Contract: select one non-empty line from S3 `data/motd.txt` for each home response; missing or blank content displays nothing. Legacy system settings are ignored, not migrated.
+- Ownership: sysop — implementation and focused tests; delivery — docs; coordinator — contracts, UI checks and integration. Independent review identified scan amplification and stalled reads; process-local coalescing, rate limits and timeouts were added and re-reviewed.
+- Node 26.15.1 / pnpm 10.34.10 `pnpm preflight` passed (219 tests, 6 opt-in skips). No live AWS used. Outstanding: ingress throttling across instances and transport cancellation for storage opens that never settle; see [data management](DATA.md).
+
 ## Data-list output
 - Contract: default byte-size/UTC/path table; `--json` preserves the previous array. Paths are terminal-safe and quoted; no storage or domain changes.
 - Ownership: sysop — CLI; QA — focused tests; coordinator — documentation and integration; independent review — Unicode display safety finding fixed and re-reviewed.

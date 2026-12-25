@@ -29,7 +29,6 @@ const schema = z.strictObject({
   description: z.string().max(1000),
   sysop: label,
   welcome: z.string().max(10000),
-  motd: z.string().max(10000),
   timezone: z
     .string()
     .max(100)
@@ -53,6 +52,12 @@ const schema = z.strictObject({
   blockedExtensions: extensions,
   messageAreas: areas,
   fileAreas: areas,
+});
+// Older installations may still have the former inline MOTD field. Accept it
+// only while reading stored records, then deliberately omit it from Config.
+const storedSchema = z.strictObject({
+  ...schema.shape,
+  motd: z.unknown().optional(),
 });
 const systemTemplateSchema = schema.extend({
   messageAreas: z.array(areaDefinitionSchema),
@@ -84,7 +89,7 @@ export function configFromTemplate(value: unknown): Config {
 }
 
 function validate(value: unknown, stored: boolean): Config {
-  const result = schema.safeParse(value);
+  const result = (stored ? storedSchema : schema).safeParse(value);
   if (!result.success) {
     if (stored)
       throw new Fault(503, "Invalid or unsupported BBS configuration");
@@ -93,7 +98,8 @@ function validate(value: unknown, stored: boolean): Config {
       `Invalid configuration: ${String(result.error.issues[0]?.path[0] ?? "schema")}`,
     );
   }
-  const config = result.data;
+  const config = { ...result.data } as Config;
+  delete (config as Config & { motd?: unknown }).motd;
   config.messageAreas.sort((a, b) => a.order - b.order);
   config.fileAreas.sort((a, b) => a.order - b.order);
   return config;
